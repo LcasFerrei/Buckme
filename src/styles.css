@@ -273,7 +273,7 @@ button.add:hover { background: var(--ac); color: #fff }
 .sheet.out { animation: sheetDown .2s ease forwards }
 .sheet-grip { width: 42px; height: 5px; border-radius: 9px; background: #4d3a85; margin: 4px auto 10px }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px }
-.sheet-head h2 { margin: 0; font-size: 19px }
+.sheet-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px }
 @keyframes sheetUp { from { transform: translateY(100%) } to { transform: none } }
 @keyframes sheetDown { to { transform: translateY(100%) } }
 @keyframes fadeIn { from { opacity: 0 } }

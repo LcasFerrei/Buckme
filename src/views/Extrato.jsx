@@ -6,13 +6,13 @@ import { useSheet } from '../components/Sheet'
 import { Card, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import { guardadoNoMes, mesEnt, mexeNoSaldo, notaReceber, recebiveis } from '../lib/calc'
 import { TIPO_ENT } from '../lib/constants'
-import { addM, dBR, mesAtual, nomeMes, R, soma } from '../lib/format'
+import { br, dBR, mesAtual, nomeMes, num, R, soma } from '../lib/format'
 
 const VAZIO = { tudo: 'Nada lançado neste mês', entradas: 'Nenhuma entrada neste mês', gastos: 'Nenhum gasto neste mês', movs: 'Nada guardado nas metas neste mês' }
 
 /** Entradas, gastos do dia a dia e o que foi pras metas, mês a mês. */
 export default function Extrato() {
-  const { S, update } = useStore()
+  const { S, update, toast } = useStore()
   const dlg = useDialog()
   const { open } = useSheet()
   const [mes, setMes] = useState(mesAtual), [ver, setVer] = useState('tudo')
@@ -24,10 +24,29 @@ export default function Extrato() {
     .filter(x => ver === 'tudo' || x.c === ver)
     .sort((a, b) => b.data.localeCompare(a.data))
   const recs = recebiveis(S, mes)
-  const mudarMes = async x => {
-    const m0 = x.data.slice(0, 7)
-    const m = await dlg.escolher({ titulo: 'Usar pra pagar as contas de qual mês?', texto: x.desc, opcoes: [m0, addM(m0, 1)].map(v => ({ v, label: nomeMes(v), desc: v === m0 ? 'mês em que entrou' : 'ex.: salário que cai no dia 30' })) })
-    if (m) update(s => { const e = s.entradas.find(y => y.id === x.id); if (m === m0) delete e.mes; else e.mes = m })
+  const editar = x => open(x.c === 'entradas' ? 'entrada' : 'gasto', { x: S[x.c].find(y => y.id === x.id) })
+  const editarMov = async x => {
+    const guardou = x.valor > 0, metas = S.caixinhas.filter(c => c.tipo !== 'caixa')
+    const r = await dlg.form({
+      titulo: guardou ? 'Editar o que guardou' : 'Editar a retirada', campos: [
+        { name: 'valor', label: 'Valor', valor: br(Math.abs(x.valor).toFixed(2)), tipo: 'money', meia: true },
+        { name: 'data', label: 'Data', valor: x.data, tipo: 'date', meia: true },
+        { name: 'desc', label: 'Descrição', valor: x.desc },
+        ...(metas.some(c => c.id === x.cx) ? [{ name: 'cx', label: 'Meta', valor: x.cx, opcoes: metas.map(c => [c.id, c.nome]) }] : []),
+        { name: 'saldo', label: guardou ? 'De onde veio' : 'Pra onde foi', valor: x.fora ? 'nao' : 'sim', opcoes: guardou
+          ? [['sim', 'Do saldo do mês'], ['nao', 'Já estava guardado (não desconta do saldo)']]
+          : [['sim', 'Voltou pro saldo do mês'], ['nao', 'Já gastei (não volta pro saldo)']] },
+      ],
+    })
+    if (!r) return
+    const v = num(r.valor)
+    if (!(v > 0)) return toast('Informe o valor')
+    update(s => {
+      const m = s.movs.find(y => y.id === x.id)
+      Object.assign(m, { valor: guardou ? v : -v, data: r.data || x.data, desc: r.desc || x.desc, cx: r.cx || x.cx })
+      if (r.saldo === 'nao') m.fora = true; else delete m.fora
+    })
+    toast('Movimento atualizado')
   }
   const del = async (c, id) => {
     const deMeta = c === 'movs' && { texto: 'O saldo da meta e o saldo do mês são recalculados.' }
@@ -52,13 +71,13 @@ export default function Extrato() {
     <div className="col-main">
     <Seg value={ver} onChange={setVer} options={[['tudo', 'Tudo'], ['entradas', 'Entradas'], ['gastos', 'Gastos'], ['movs', 'Metas']]} />
     <Card title="Movimentações">
-      {lista.length ? lista.map(x => x.c === 'movs' ? <LinhaMeta key={x.id} x={x} meta={S.caixinhas.find(c => c.id === x.cx)?.nome || x.nome || 'meta excluída'} onDel={() => del('movs', x.id)} /> : (
+      {lista.length ? lista.map(x => x.c === 'movs' ? <LinhaMeta key={x.id} x={x} meta={S.caixinhas.find(c => c.id === x.cx)?.nome || x.nome || 'meta excluída'} onEdit={() => editarMov(x)} onDel={() => del('movs', x.id)} /> : (
         <div className="row" key={x.id}>
           <span className={'dot ' + (x.c === 'entradas' ? 'in' : 'out')}><Icon n={x.c === 'entradas' ? 'up' : 'down'} s={14} /></span>
           <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}{x.mes && ` · pras contas de ${nomeMes(x.mes).split(' ')[0].toLowerCase()}`}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.conta === 'g' + x.id))}</small>}</div>
           <b className={x.c === 'entradas' ? 'pos' : 'neg'}>{x.c === 'entradas' ? '+' : '−'} {R(x.valor)}</b>
           {x.c === 'gastos' && !x.uberId && <IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'gastos', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} />}
-          {x.c === 'entradas' && !x.uberId && <IconBtn n="calendar" title="Usar nas contas de outro mês" onClick={() => mudarMes(x)} />}
+          {!x.uberId && <IconBtn n="edit" title="Editar" onClick={() => editar(x)} />}
           {x.uberId ? <span className="tag">Uber</span> : <IconBtn n="x" title="Excluir" onClick={() => del(x.c, x.id)} />}
         </div>
       )) : <Empty>{VAZIO[ver]}</Empty>}
@@ -69,14 +88,14 @@ export default function Extrato() {
 }
 
 /** Dinheiro guardado numa meta ou retirado dela. O sinal é o efeito no saldo do mês; sem sinal, não mexeu nele. */
-function LinhaMeta({ x, meta, onDel }) {
+function LinhaMeta({ x, meta, onEdit, onDel }) {
   const entrou = x.valor > 0, mexe = mexeNoSaldo(x)
   return (
     <div className="row mov-meta">
       <span className="dot meta"><Icon n="target" s={14} /></span>
       <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {entrou ? 'guardado em' : 'retirado de'} {meta}{!mexe && ' · não mexeu no saldo'}</small></div>
       <b className="meta-cor">{mexe && (entrou ? '− ' : '+ ')}{R(Math.abs(x.valor))}</b>
-      {x.uberId ? <span className="tag">Uber</span> : <IconBtn n="x" title="Excluir" onClick={onDel} />}
+      {x.uberId ? <span className="tag">Uber</span> : <><IconBtn n="edit" title="Editar" onClick={onEdit} /><IconBtn n="x" title="Excluir" onClick={onDel} /></>}
     </div>
   )
 }

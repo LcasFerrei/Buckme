@@ -12,8 +12,8 @@ import { KmForm, MotoItemForm } from './MotoForms'
 /** Todos os painéis que o botão "+" e os atalhos podem abrir. */
 export const FORMS = {
   menu: { title: 'O que você quer lançar?', C: QuickMenu },
-  entrada: { title: 'Nova entrada', C: EntradaForm },
-  gasto: { title: 'Novo gasto', C: GastoForm },
+  entrada: { title: p => (p.x ? 'Editar entrada' : 'Nova entrada'), C: EntradaForm },
+  gasto: { title: p => (p.x ? 'Editar gasto' : 'Novo gasto'), C: GastoForm },
   conta: { title: 'Nova conta', C: ContaForm },
   futura: { title: p => (p.c ? 'Editar conta' : 'Conta futura'), C: FuturaForm },
   serie: { title: 'Editar série', C: SerieForm },

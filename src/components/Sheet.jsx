@@ -6,13 +6,14 @@ const Ctx = createContext(null)
 
 /**
  * Painel que sobe de baixo com um formulário.
+ * Aberto a partir do menu "O que você quer lançar?", ganha a seta de voltar pra ele.
  * Uso: const { open } = useSheet(); open('gasto') ou open('compra', { cartaoId })
  */
 export function SheetProvider({ children }) {
   const [sheet, setSheet] = useState(null) // { kind, props, k }
   const [closing, setClosing] = useState(false)
 
-  const open = useCallback((kind, props = {}) => { setClosing(false); setSheet({ kind, props, k: Date.now() }) }, [])
+  const open = useCallback((kind, props = {}) => { setClosing(false); setSheet(s => ({ kind, props, k: Date.now(), doMenu: s?.kind === 'menu' && kind !== 'menu' })) }, [])
   const close = useCallback(() => { setClosing(true); setTimeout(() => { setSheet(null); setClosing(false) }, 200) }, [])
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function SheetProvider({ children }) {
           <div className={'sheet' + (closing ? ' out' : '')} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
             <div className="sheet-grip" />
             <div className="sheet-head">
+              {sheet.doMenu && <button className="x" onClick={() => open('menu')} aria-label="Voltar pra escolher o que lançar" title="Voltar"><Icon n="left" s={20} /></button>}
               <h2>{title}</h2>
               <button className="x" onClick={close} aria-label="Fechar"><Icon n="x" s={20} /></button>
             </div>
