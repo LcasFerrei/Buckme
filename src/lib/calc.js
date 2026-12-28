@@ -302,7 +302,7 @@ export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber 
   for (let m = cur; m <= alvo; m = addM(m, 1)) {
     contasDoMes(S, m).filter(c => !c.pago && c.valor > 0).forEach(c => {
       const venc = diaMes(m, c.dia)
-      ev.push({ tipo: 'conta', desc: c.desc, info: c.info, valor: c.valor, venc, data: venc < h ? h : venc, atrasada: venc < h, mes: m })
+      ev.push({ tipo: 'conta', k: c.k, id: c.id, desc: c.desc, info: c.info, valor: c.valor, venc, data: venc < h ? h : venc, atrasada: venc < h, mes: m })
     })
     recebiveis(S, m).filter(r => !r.recebido && r.tipo !== 'g' && r.data >= h).forEach(r => {
       aReceber += r.valor
@@ -360,4 +360,64 @@ export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber 
   const antes = contas.filter(e => e.data < proxSegunda(h)) // vencem antes do próximo pagamento do Uber
   const sobraFim = urgente + totalUber - falta(fim)
   return { h, fim, ev, linha, contas, salarios, aReceber, totContas, totSal, gastosTot: gastosAte(fim), urgente: Math.max(0, urgente), porSemana: plano[0] || 0, maxSemana: Math.max(0, ...plano), fases, plano, K, totalUber, semanas, antes, sobraFim, caixa }
+}
+
+/* ---------- dica: como fechar as contas ---------- */
+/** Quanto o Uber costuma render por semana: média das semanas registradas ou, sem elas, das entradas com "uber" no nome. */
+export function uberPorSemana(S) {
+  const w = ultimasSemanas(S)
+  if (w.length) return Math.max(0, w.reduce((t, x) => t + x.lucro, 0) / w.length)
+  const desde = somaDias(hoje(), -35), e = S.entradas.filter(x => /uber/i.test(x.desc) && x.data >= desde)
+  return e.length ? soma(e) / e.length : 0
+}
+
+/**
+ * Plano pra chegar ao fim do mês `alvo`. Só a fatura do cartão aceita pagamento em parte, então as outras contas são
+ * reservadas primeiro e cada fatura recebe o máximo que não faz faltar pra nada que vence depois.
+ * Quando não dá pra todas, tenta 15% de cada (o mínimo mais comum) e põe o resto na de juros maiores (ou na que vence antes).
+ * buraco: quanto falta pras contas mesmo sem pagar cartão nenhum, e buracoEm, o dia em que falta.
+ */
+export function planoFechar(S, alvo, { caixa = 0, uber = 0, gastosMes = 0 } = {}) {
+  const { h, fim, ev } = previsaoUber(S, alvo, { caixa, gastosMes, contarReceber: true }), c100 = v => Math.round(v * 100)
+  const linha = ev.map(e => ({ ...e }))
+  if (uber > 0) for (let d = proxSegunda(h); d <= fim; d = somaDias(d, 7)) linha.push({ tipo: 'uber', desc: 'Uber da semana', valor: uber, venc: d, data: d })
+  linha.sort((a, b) => a.data.localeCompare(b.data) || (a.tipo === 'conta') - (b.tipo === 'conta'))
+  const faturas = linha.filter(e => e.k === 'f')
+  faturas.forEach(e => { e.pagar = 0 })
+  // tudo em centavos, pra soma não deixar resto
+  const gastos = d => Math.round(c100(gastosMes) / 30 * Math.max(0, diasEntre(h, d)))
+  const saldo = d => linha.reduce((t, e) => e.data > d ? t : t + (e.k === 'f' ? -c100(e.pagar) : e.tipo === 'conta' ? -c100(e.valor) : c100(e.valor)), c100(caixa)) - gastos(d)
+  // o caixa só fica mais apertado num dia de conta ou na véspera de entrar dinheiro
+  const pontos = [...new Set([...linha.flatMap(e => e.tipo === 'conta' ? [e.data] : [e.data, somaDias(e.data, -1)]), fim])].filter(d => d >= h).sort()
+  const base = pontos.map(d => [d, saldo(d)]), pior = base.reduce((a, b) => b[1] < a[1] ? b : a)
+  const encher = (e, ate) => {
+    const folga = Math.min(...pontos.filter(d => d >= e.data).map(saldo))
+    e.pagar = (c100(e.pagar) + Math.max(0, Math.min(folga, ate - c100(e.pagar)))) / 100
+  }
+  faturas.forEach(e => encher(e, Math.ceil(c100(e.valor) * .15)))
+  const juros = e => S.cartoes.find(c => c.id === e.id)?.juros || 0
+  ;[...faturas].sort((a, b) => juros(b) - juros(a)).forEach(e => encher(e, c100(e.valor)))
+  faturas.forEach(e => { e.fica = (c100(e.valor) - c100(e.pagar)) / 100 })
+  let v = c100(caixa)
+  linha.forEach(e => { v += e.k === 'f' ? -c100(e.pagar) : e.tipo === 'conta' ? -c100(e.valor) : c100(e.valor); e.saldo = (v - gastos(e.data)) / 100 })
+  return {
+    h, fim, alvo, caixa, uber, gastosMes, linha, sobra: saldo(fim) / 100, falta: faturas.reduce((t, e) => t + c100(e.fica), 0) / 100,
+    buraco: pior[1] < 0 ? -pior[1] / 100 : 0, buracoEm: pior[1] < 0 ? pior[0] : null,
+  }
+}
+
+/** O que vai pra IA: só o necessário pro conselho, sem ids nem o nome de quem deve. */
+export function fatosDica(S, p) {
+  const u = previsaoUber(S, p.alvo, { caixa: p.caixa, gastosMes: p.gastosMes, contarReceber: true }), r2 = v => Math.round(v * 100) / 100
+  return {
+    hoje: p.h, ate: p.fim, dinheiro_hoje: p.caixa, gastos_dia_a_dia_no_mes: p.gastosMes, uber_por_semana_estimado: p.uber,
+    guardado_nas_metas: r2(S.caixinhas.filter(c => c.tipo !== 'caixa').reduce((t, c) => t + saldoCx(S, c.id), 0)),
+    entradas: p.linha.filter(e => e.tipo !== 'conta').map(e => ({ data: e.data, tipo: { uber: 'Uber', salario: 'Salário', receber: 'Alguém paga a parte dele numa conta dividida' }[e.tipo], valor: r2(e.valor) })),
+    contas: p.linha.filter(e => e.tipo === 'conta').map(e => ({
+      nome: e.desc, vence: e.venc, ...(e.atrasada && { atrasada: true }), valor: r2(e.valor), dinheiro_depois_dela: e.saldo,
+      ...(e.k === 'f' && { cartao: true, pagar: e.pagar, fica: e.fica, juros_rotativo_ao_mes_pct: S.cartoes.find(c => c.id === e.id)?.juros || 'não informado' }),
+    })),
+    falta_nas_faturas: p.falta, falta_ate_nas_contas_fixas: p.buraco, ...(p.buraco && { dia_em_que_falta: p.buracoEm }), sobra_no_fim: p.sobra,
+    uber_por_semana_pra_pagar_tudo: r2(u.porSemana), falta_antes_do_proximo_pagamento_do_uber: r2(u.urgente),
+  }
 }

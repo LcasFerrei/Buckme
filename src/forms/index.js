@@ -4,6 +4,7 @@ import { AntecipacaoForm, ContaForm, EmprestimoForm, FuturaForm, SerieForm } fro
 import { CartaoForm, CompraForm } from './CartaoForms'
 import { DividirForm } from './Divisao'
 import PagarFatura from './PagarFatura'
+import DicaContas from './DicaContas'
 import UberForm from './UberForm'
 import { IdeiaForm, ProjetoForm } from './MetasForms'
 import { KmForm, MotoItemForm } from './MotoForms'
@@ -21,6 +22,7 @@ export const FORMS = {
   cartao: { title: p => (p.c ? 'Editar cartão' : 'Novo cartão'), C: CartaoForm },
   compra: { title: 'Compra no cartão', C: CompraForm },
   pagarFatura: { title: 'Pagar fatura', C: PagarFatura },
+  dica: { title: 'Como fechar as contas', C: DicaContas },
   dividir: { title: 'Dividir com alguém', C: DividirForm },
   uber: { title: 'Semana do Uber', C: UberForm },
   projeto: { title: 'Novo projeto', C: ProjetoForm },

@@ -41,6 +41,9 @@ function ContasMes({ go }) {
   const recs = recebiveis(S, mes), dosOutros = soma(recs)
   const pv = mes >= mesAtual() && mes <= addM(mesAtual(), 12) ? previsaoUber(S, mes, { caixa: Math.max(0, caixaHoje(S)), contarReceber: true }) : null
 
+  // mês já todo pago: a dica é pro próximo
+  const mesDica = cs.some(c => !c.pago) ? mes : addM(mes, 1)
+
   const editVal = async c => {
     const o = (c.k === 'e' ? S.emprestimos : S.contas).find(x => x.id === c.id)
     const r = await dlg.form({ titulo: c.desc, texto: nomeMes(mes), campos: [{ name: 'valor', label: 'Valor neste mês', valor: br(c.valor), tipo: 'money' }], ok: 'Continuar' })
@@ -85,6 +88,11 @@ function ContasMes({ go }) {
     {pv && <button className="uber-meta" onClick={() => go('uber', { seg: 'previsao', alvo: mes })}>
       <span className="mc-ico"><Icon n="car" s={20} /></span>
       <span className="grow"><b>Veja a meta na Uber</b><small>{pv.porSemana > 0 ? `${R(pv.porSemana)} até segunda, ${dBR(pv.semanas[0].cai).slice(0, 5)}${pv.urgente > 0 ? `, e mais ${R(pv.urgente)} antes disso` : ', pras contas'}` : pv.urgente > 0 ? `faltam ${R(pv.urgente)} antes do próximo pagamento` : 'quanto fazer por semana pras contas e metas'}</small></span>
+      <Icon n="right" s={18} />
+    </button>}
+    {pv && <button className="uber-meta" onClick={() => open('dica', { m: mesDica })}>
+      <span className="mc-ico"><Icon n="bulb" s={20} /></span>
+      <span className="grow"><b>Dica: como fechar as contas</b><small>quanto pagar de cada uma em {nomeMes(mesDica).split(' ')[0].toLowerCase()} com o dinheiro que tem</small></span>
       <Icon n="right" s={18} />
     </button>}
     </div>

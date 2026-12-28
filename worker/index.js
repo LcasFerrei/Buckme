@@ -2,6 +2,9 @@
  * API do Buckme (Cloudflare Worker + D1). O site estático é servido pela própria Cloudflare.
  * Secrets: SENHA (a do login) e CHAVE_SESSAO (assina o cookie; trocar qualquer uma desloga todo mundo).
  */
+
+import { ErroDica, pedirDica } from './dica.js'
+
 const DIAS = 60
 const MAX_TENTATIVAS = 10
 const JANELA = 15 * 60 * 1000
@@ -79,9 +82,11 @@ export default {
       if (rota === 'POST /api/sair') return json({ ok: true }, 200, { 'Set-Cookie': cookie(req, '', 0) })
       if (!await logado(req, env)) return json({ erro: 'Entre com a senha' }, 401)
       if (rota === 'GET /api/dados') return json(await ler(env))
+      if (rota === 'POST /api/dica') return json(await pedirDica(req, env))
       if (rota === 'PUT /api/dados') return await gravar(req, env)
       return json({ erro: 'Não encontrado' }, 404)
     } catch (e) {
+      if (e instanceof ErroDica) return json({ erro: e.message }, e.status)
       console.error(e)
       return json({ erro: 'Erro no servidor' }, 500)
     }

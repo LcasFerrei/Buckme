@@ -38,6 +38,7 @@ src/
   components/        peças reutilizáveis (ícones, cartão, gráfico)
   views/             uma tela por arquivo
 worker/index.js        API: login e dados
+worker/dica.js         dica de como fechar as contas (API do Claude; secret ANTHROPIC_API_KEY)
 migrations/            tabelas do banco D1
 legacy/buckme-v1.html  versão antiga em HTML único
 ```

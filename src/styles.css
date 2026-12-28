@@ -722,3 +722,14 @@ input[type=checkbox] { padding: 0; border-radius: 5px; flex: none; box-shadow: n
 
 /* ---------- pagamento da fatura ---------- */
 .fat-head { flex-wrap: wrap; gap: 12px }
+
+/* ---------- dica das contas ---------- */
+.dica > .f { margin-bottom: 18px }
+.dica > .pv-alert { margin-top: 14px }
+.dica .row .grow > div { white-space: normal }
+.dica .row small.neg { color: var(--red) }
+.dica-ia { margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--acbg); font-size: 14px }
+.dica-ia p { margin: 0 0 12px }
+.dica-ia ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 10px }
+.dica-ia li b, .dica-ia li span { display: block }
+.dica-ia li span { color: var(--mut) }
