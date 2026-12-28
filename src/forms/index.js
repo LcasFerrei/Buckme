@@ -20,7 +20,7 @@ export const FORMS = {
   emprestimo: { title: p => (p.e ? 'Editar empréstimo' : 'Novo empréstimo'), C: EmprestimoForm },
   antecipar: { title: 'Paguei adiantado', C: AntecipacaoForm },
   cartao: { title: p => (p.c ? 'Editar cartão' : 'Novo cartão'), C: CartaoForm },
-  compra: { title: 'Compra no cartão', C: CompraForm },
+  compra: { title: p => (p.x ? 'Editar compra' : 'Compra no cartão'), C: CompraForm },
   pagarFatura: { title: 'Pagar fatura', C: PagarFatura },
   dica: { title: 'Como fechar as contas', C: DicaContas },
   dividir: { title: 'Dividir com alguém', C: DividirForm },

@@ -257,7 +257,7 @@ function CartaoDetalhe({ id, onBack }) {
       {itens.length ? itens.map(x => (
         <div className="row" key={x.id}>
           <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.cat || 'Outros'}{x.parcelas > 1 && ` · parcela ${x.n}/${x.parcelas}`}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.item === x.id))}</small>}</div>
-          <b>{R(x.parcela)}</b><IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'compras', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} /><IconBtn n="x" title="Excluir compra" onClick={() => delCompra(x)} />
+          <b>{R(x.parcela)}</b><IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'compras', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} /><IconBtn n="edit" title="Editar compra" onClick={() => open('compra', { x: S.compras.find(y => y.id === x.id) })} /><IconBtn n="x" title="Excluir compra" onClick={() => delCompra(x)} />
         </div>
       )) : <Empty>Nenhuma compra nesta fatura</Empty>}
     </Card>

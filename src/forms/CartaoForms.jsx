@@ -3,9 +3,9 @@ import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useDialog } from '../components/Dialog'
 import { CardFields } from '../components/CreditCard'
-import { lerCartao, mesFatura } from '../lib/calc'
+import { fatura1, lerCartao, mesFatura } from '../lib/calc'
 import { CAT_GASTO } from '../lib/constants'
-import { formData, hoje, nomeMes, num, uid } from '../lib/format'
+import { br, formData, hoje, nomeMes, num, uid } from '../lib/format'
 import Divisao, { lerDivisao } from './Divisao'
 
 /** Novo cartão ou edição (quando recebe `c`). */
@@ -33,12 +33,20 @@ export function CartaoForm({ c, onDeleted, close }) {
   )
 }
 
-export function CompraForm({ cartaoId, close }) {
+/** Nova compra, ou edição quando recebe `x` (a divisão continua no botão próprio). */
+export function CompraForm({ cartaoId, x, close }) {
   const { S, update, toast } = useStore()
-  const [valor, setValor] = useState(''), [dv, setDv] = useState(null)
+  const [valor, setValor] = useState(x ? br(x.valor.toFixed(2)) : ''), [dv, setDv] = useState(null)
   const salvar = e => {
     const d = formData(e), v = num(d.valor)
     if (!v) return toast('Informe o valor')
+    if (x) {
+      const novo = { cartao: d.cartao, desc: d.desc, valor: v, cat: d.cat, parcelas: Math.max(1, parseInt(d.parcelas) || 1), data: d.data || x.data }
+      const c = S.cartoes.find(y => y.id === novo.cartao), mudou = novo.data !== x.data || novo.cartao !== x.cartao
+      // `fat` fixava a fatura da data e do cartão antigos
+      update(s => { const y = s.compras.find(y => y.id === x.id); Object.assign(y, novo); if (mudou) delete y.fat })
+      toast('Compra atualizada: fatura de ' + nomeMes(mudou ? mesFatura(c, novo.data) : fatura1(c, x))); return close()
+    }
     const { div, erro } = lerDivisao(dv, v)
     if (erro) return toast(erro)
     const c = S.cartoes.find(x => x.id === (cartaoId || d.cartao)), data = d.data || hoje()
@@ -47,14 +55,14 @@ export function CompraForm({ cartaoId, close }) {
   }
   return (
     <form className="f" onSubmit={salvar}>
-      {!cartaoId && <label className="full">Cartão<select name="cartao">{S.cartoes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+      {!cartaoId && <label className="full">Cartão<select name="cartao" defaultValue={x?.cartao}>{S.cartoes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
       <label className="full">Valor total<input name="valor" inputMode="decimal" placeholder="0,00" className="money" required autoFocus value={valor} onChange={e => setValor(e.target.value)} /></label>
-      <label className="full">Descrição<input name="desc" placeholder="tênis, peça da moto…" required /></label>
-      <label>Parcelas<input name="parcelas" type="number" min="1" max="24" defaultValue="1" /></label>
-      <label>Categoria<select name="cat">{CAT_GASTO.map(k => <option key={k}>{k}</option>)}</select></label>
-      <label className="full">Data da compra<input type="date" name="data" defaultValue={hoje()} /></label>
-      <Divisao value={dv} onChange={setDv} total={num(valor)} />
-      <button className="b full">Lançar compra</button>
+      <label className="full">Descrição<input name="desc" defaultValue={x?.desc} placeholder="tênis, peça da moto…" required /></label>
+      <label>Parcelas<input name="parcelas" type="number" min="1" max="48" defaultValue={x?.parcelas || 1} /></label>
+      <label>Categoria<select name="cat" defaultValue={x?.cat}>{CAT_GASTO.map(k => <option key={k}>{k}</option>)}</select></label>
+      <label className="full">Data da compra<input type="date" name="data" defaultValue={x?.data || hoje()} /></label>
+      {!x && <Divisao value={dv} onChange={setDv} total={num(valor)} />}
+      <button className="b full">{x ? 'Salvar' : 'Lançar compra'}</button>
     </form>
   )
 }

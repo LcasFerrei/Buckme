@@ -8,7 +8,7 @@ export function mesFatura(c, data) {
   return c.venc > c.fech ? fecha : addM(fecha, 1)
 }
 /** Primeira fatura da compra. `fat` fixa o mês (saldo e parcelas que vieram de outra fatura). */
-const fatura1 = (c, x) => x.fat || mesFatura(c, x.data)
+export const fatura1 = (c, x) => x.fat || mesFatura(c, x.data)
 export function itensFatura(S, cid, m) {
   const c = S.cartoes.find(x => x.id === cid), out = []
   S.compras.filter(x => x.cartao === cid).forEach(x => {
