@@ -14,7 +14,7 @@ import Ajustes from './views/Ajustes'
 const VIEWS = { inicio: Inicio, extrato: Extrato, contas: Contas, uber: Uber, metas: Metas, moto: Moto, ajustes: Ajustes }
 const NAV = [['inicio', 'home', 'Início'], ['extrato', 'list', 'Extrato'], ['contas', 'receipt', 'Contas'], ['uber', 'car', 'Uber'], ['metas', 'target', 'Metas'], ['moto', 'moto', 'Moto']]
 const TITULOS = {
-  inicio: ['Visão geral', 'Seu dinheiro no mês'], extrato: ['Extrato', 'Entradas e gastos do dia a dia'],
+  inicio: ['Visão geral', 'Quanto você tem hoje'], extrato: ['Extrato', 'Entradas e gastos do dia a dia'],
   contas: ['Contas', 'Contas do mês, futuras, cartões e empréstimos'], uber: ['Uber', 'Ganhos extras e pra onde vai o lucro'],
   metas: ['Metas', 'Projetos e caixinhas'], moto: ['Moto', 'Quilometragem e manutenção'], ajustes: ['Ajustes', 'Salário, distribuição e backup'],
 }

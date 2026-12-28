@@ -78,7 +78,7 @@ h3 { font-size: 13px; margin: 0 0 10px; color: var(--ac2); font-weight: 700; dis
 .dot.out { background: rgba(255, 107, 138, .25); color: #ffc2cf }
 .dot.meta { background: rgba(95, 227, 176, .2); color: var(--verde) }
 .meta-cor { color: var(--verde) }
-.hrow > .larga, .grid2 > .full-col { grid-column: 1 / -1 }
+.grid2 > .full-col { grid-column: 1 / -1 }
 
 .split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line) }
 .split small { display: block; color: var(--mut); font-size: 11px }
@@ -231,6 +231,9 @@ button.add:hover { background: var(--ac); color: #fff }
 .add-tile:hover { background: var(--acbg); border-color: var(--ac2); color: #fff }
 .cards .add-tile { aspect-ratio: 1.586; max-width: 440px; margin: 0; border-radius: 18px }
 
+.ini-abrir { margin: 0 0 16px }
+.ini-abrir .ico { transition: transform .15s }
+.ini-abrir[aria-expanded=true] .ico { transform: rotate(180deg) }
 .hrow.plain > div { display: block }
 .hrow.plain b { display: block }
 .big-cta { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; padding: 15px !important; font-size: 15px !important }

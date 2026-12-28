@@ -245,12 +245,21 @@ const proxSegunda = h => somaDias(h, (8 - new Date(h + 'T12:00').getDay()) % 7 |
 const segundasAte = (h, d) => { const n = diasEntre(proxSegunda(h), d); return n < 0 ? 0 : Math.floor(n / 7) + 1 }
 export const somaDias = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
 
-/** O que tem hoje pras contas: saldo do mês + o que já entrou marcado pros próximos meses − contas futuras já pagas. */
+/** O que tem hoje pras contas: tudo que já entrou (de qualquer mês, mesmo marcado pros próximos) − gastos, contas pagas e o
+ *  que foi pras metas. Soma desde o primeiro lançamento, pra sobra de um mês não sumir na virada. */
 export function caixaHoje(S) {
   const cur = mesAtual()
-  let v = resumo(S, cur).saldo + soma(S.entradas.filter(x => mesEnt(x) > cur && x.data <= hoje()))
-  for (let i = 1; i <= 12; i++) v -= soma(contasDoMes(S, addM(cur, i)).filter(c => c.pago))
+  const ate = x => x.data.slice(0, 7) <= cur
+  let v = soma(S.entradas.filter(x => mesEnt(x) <= cur || x.data <= hoje())) - soma(S.gastos.filter(ate)) - soma(S.movs.filter(x => mexeNoSaldo(x) && ate(x)))
+  const pagos = [...S.contas, ...S.emprestimos, ...S.cartoes].flatMap(o => Object.keys(o.pagos)), antec = S.emprestimos.flatMap(e => (e.antec || []).map(a => a.data.slice(0, 7)))
+  for (let m = [cur, ...pagos, ...antec].sort()[0]; m <= addM(cur, 12); m = addM(m, 1)) v -= soma(contasDoMes(S, m).filter(c => c.pago))
   return Math.round(v * 100) / 100
+}
+
+/** Todo o dinheiro que tem: o livre pras contas + o guardado nas metas. */
+export function totalHoje(S) {
+  const livre = caixaHoje(S), metas = Math.round(S.caixinhas.filter(c => c.tipo !== 'caixa').reduce((t, c) => t + saldoCx(S, c.id), 0) * 100) / 100
+  return { livre, metas, total: Math.round((livre + metas) * 100) / 100 }
 }
 
 /** Salário que paga as contas do mês `m`: que dia cai e se já foi lançado. Com salarioAntes, cai no fim do mês anterior. */
