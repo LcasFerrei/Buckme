@@ -228,6 +228,11 @@ button.hb > span { display: flex; align-items: center; gap: 4px }
 button.hb .ico { color: var(--mut); transition: transform .15s }
 button.hb[aria-expanded=true] .ico { transform: rotate(180deg) }
 button.hb:focus-visible, .uso-cartao:focus-visible { outline: 2px solid var(--ac2); outline-offset: 2px }
+button.hb i { flex: none; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px }
+.pizza { display: block; width: 100%; max-width: 270px; margin: 4px auto 14px }
+.pizza path { cursor: pointer; outline: none; transition: opacity .15s }
+.pizza path:focus-visible { stroke: var(--tx); stroke-width: 2 }
+@media (min-width: 900px) { .gcat-pizza { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; align-items: start } .gcat-pizza .pizza { max-width: 300px } }
 .gcat-itens { margin: 2px 0 10px; padding-left: 12px; border-left: 2px solid var(--line) }
 .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
 .tip { position: fixed; pointer-events: none; background: var(--tx); color: #1a1026; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; z-index: 20; white-space: nowrap; box-shadow: 0 6px 18px #0008 }

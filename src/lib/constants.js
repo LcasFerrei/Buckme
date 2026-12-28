@@ -1,8 +1,8 @@
-export const CAT_GASTO = ['Alimentação', 'Mercado', 'Transporte', 'Moto', 'Lazer', 'Casa', 'Saúde', 'Compras', 'Outros']
-export const CAT_CONTA = ['Moradia', 'Luz/Água/Internet', 'Celular', 'Cartão de crédito', 'Assinaturas', 'Estudos', 'Seguro', 'Impostos', 'Outros']
+export const CAT_GASTO = ['Alimentação', 'Mercado', 'Restaurante e lanche', 'Bebidas', 'Transporte', 'Combustível', 'Moto', 'Lazer', 'Viagem', 'Assinaturas', 'Casa', 'Saúde', 'Beleza', 'Roupas', 'Compras', 'Presentes', 'Estudos', 'Trabalho', 'Seguro', 'Pets', 'Juros e taxas', 'Dívida antiga', 'Outros']
+export const CAT_CONTA = ['Moradia', 'Luz/Água/Internet', 'Celular', 'Cartão de crédito', 'Assinaturas', 'Estudos', 'Saúde', 'Moto/Carro', 'Transporte', 'Lazer', 'Compras', 'Seguro', 'Impostos', 'Dívida', 'Outros']
 export const TIPO_ENT = { salario: 'Salário', extra: 'Extra (bico/freela/venda)', outro: 'Outro', uber: 'Uber', reembolso: 'Reembolso' }
 
-/** Cores dos cartões nos gráficos, pela ordem de cadastro (conferidas pra daltonismo no fundo dos blocos; não trocar a ordem). */
+/** Cores dos gráficos (cartões, pela ordem de cadastro; fatias da pizza) (conferidas pra daltonismo no fundo dos blocos; não trocar a ordem). */
 export const CORES_GRAFICO = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
 
 /** Cores dos cartões: [nome, cor inicial, cor final, texto escuro?] */
