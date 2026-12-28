@@ -134,12 +134,12 @@ input[type=date] { color-scheme: dark }
 input[type=checkbox] { accent-color: var(--ac); width: 18px; height: 18px }
 
 /* ---------- botões ---------- */
-button.b {
+button.b, a.b {
   background: linear-gradient(160deg, #9b52ff, var(--ac) 50%, #6a1fd6); color: #fff; border: 0; border-radius: 12px;
   padding: 13px 16px; font-weight: 700; cursor: pointer; font-size: 14px; box-shadow: 0 8px 24px rgba(139, 61, 255, .4); transition: .15s;
 }
-button.b:hover { filter: brightness(1.08) }
-button.b:active { transform: scale(.98) }
+button.b:hover, a.b:hover { filter: brightness(1.08) }
+button.b:active, a.b:active { transform: scale(.98) }
 button.s {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--acbg); color: var(--ac2);
   border: 1px solid rgba(139, 61, 255, .4); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600;
@@ -728,6 +728,11 @@ input[type=checkbox] { padding: 0; border-radius: 5px; flex: none; box-shadow: n
 .dica > .pv-alert { margin-top: 14px }
 .dica .row .grow > div { white-space: normal }
 .dica .row small.neg { color: var(--red) }
+a.dica-abrir { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; margin-top: 14px }
+.dica-copiado { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; color: var(--verde) }
+.dica-manual { display: block; margin-top: 10px; font-size: 13px }
+.dica-manual textarea { display: block; width: 100%; margin-top: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--tx); font: inherit; font-size: 12.5px }
+.dica > button.s { margin-top: 14px }
 .dica-ia { margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--acbg); font-size: 14px }
 .dica-ia p { margin: 0 0 12px }
 .dica-ia ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 10px }

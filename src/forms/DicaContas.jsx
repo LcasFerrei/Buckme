@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { caixaHoje, fatosDica, mediaGastos, planoFechar, uberPorSemana } from '../lib/calc'
+import { textoDica } from '../lib/dica'
 import { br, dBR, nomeMes, num, R } from '../lib/format'
 
 const dia = d => dBR(d).slice(0, 5)
@@ -13,9 +14,15 @@ export default function DicaContas({ m }) {
     caixa: br(Math.max(0, caixaHoje(S)).toFixed(2)), uber: br(Math.floor(uberPorSemana(S))), gastos: br(Math.round(mediaGastos(S))),
   }))
   const [ia, setIa] = useState({}) // { indo, erro, r }
-  const set = k => e => { setF({ ...f, [k]: e.target.value }); setIa({}) }
+  const [temChave, setTemChave] = useState(false), [copia, setCopia] = useState(null) // copia: null | 'ok' | 'falhou'
+  useEffect(() => { fetch('/api/dica').then(r => r.ok && r.json()).then(j => setTemChave(!!j?.configurado)).catch(() => {}) }, [])
+  const set = k => e => { setF({ ...f, [k]: e.target.value }); setIa({}); setCopia(null) }
   const p = planoFechar(S, m, { caixa: num(f.caixa), uber: num(f.uber), gastosMes: num(f.gastos) })
 
+  // o link abre o Claude sozinho; aqui só copia (o plano não vai no endereço, pra não ficar no histórico do navegador)
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(textoDica(fatosDica(S, p))); setCopia('ok') } catch { setCopia('falhou') }
+  }
   const pedir = async () => {
     setIa({ indo: true })
     try {
@@ -64,6 +71,12 @@ export default function DicaContas({ m }) {
         <div><b>Antes de pagar só uma parte</b><span>O que fica na fatura paga juros altos. Veja no app do banco quanto sai <strong>parcelar a fatura</strong>, que costuma ser mais barato, e qual é o pagamento mínimo: abaixo dele conta como atraso.{p.sobra > 0.005 && !p.buraco && ` No fim do mês ainda devem sobrar ${R(p.sobra)} pra abater.`}</span></div>
       </div>}
 
+      <a className="b full-w dica-abrir" href="https://claude.ai/new" target="_blank" rel="noreferrer" onClick={copiar}><Icon n="bulb" s={16} /> Copiar e abrir o Claude</a>
+      {copia === 'ok' ? <p className="dica-copiado" role="status"><Icon n="check" s={14} /> Copiado! No Claude, cole na caixa de mensagem e envie.</p>
+        : copia === 'falhou' ? <label className="dica-manual">Não deu pra copiar sozinho. Copie o texto abaixo e cole no Claude:
+          <textarea readOnly rows={6} value={textoDica(fatosDica(S, p))} onFocus={e => e.target.select()} /></label>
+          : <small className="fhint">Usa a sua conta do Claude, sem custo a mais. O texto leva os nomes, datas e valores das contas deste plano. Nomes de quem te deve não vão.</small>}
+
       {ia.r?.configurado && <section className="dica-ia" aria-live="polite">
         <h3><Icon n="bulb" s={15} /> Dica do Claude</h3>
         <p>{ia.r.resumo}</p>
@@ -73,9 +86,9 @@ export default function DicaContas({ m }) {
       </section>}
       {ia.r?.configurado === false && <p className="mut" role="status">A dica escrita pela IA ainda não está ligada: falta criar o secret ANTHROPIC_API_KEY no painel da Cloudflare. O plano acima funciona sem ela.</p>}
       {ia.erro && <p className="neg" role="alert">{ia.erro}</p>}
-      {!ia.r && <>
-        <button className="b full-w" disabled={ia.indo} onClick={pedir}><Icon n="bulb" s={16} /> {ia.indo ? 'Pensando… pode levar um minuto' : 'Explicar com o Claude'}</button>
-        <small className="fhint">Envia pra Anthropic (dona do Claude) os nomes, datas e valores das contas deste plano. Nomes de quem te deve não vão.</small>
+      {temChave && !ia.r && <>
+        <button className="s full-w" disabled={ia.indo} onClick={pedir}><Icon n="bulb" s={16} /> {ia.indo ? 'Pensando… pode levar um minuto' : 'Explicar com o Claude'}</button>
+        <small className="fhint">A resposta aparece aqui mesmo e é cobrada na sua chave da API. Envia os mesmos dados.</small>
       </>}
     </div>
   )

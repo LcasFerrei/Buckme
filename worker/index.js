@@ -82,6 +82,7 @@ export default {
       if (rota === 'POST /api/sair') return json({ ok: true }, 200, { 'Set-Cookie': cookie(req, '', 0) })
       if (!await logado(req, env)) return json({ erro: 'Entre com a senha' }, 401)
       if (rota === 'GET /api/dados') return json(await ler(env))
+      if (rota === 'GET /api/dica') return json({ configurado: !!env.ANTHROPIC_API_KEY })
       if (rota === 'POST /api/dica') return json(await pedirDica(req, env))
       if (rota === 'PUT /api/dados') return await gravar(req, env)
       return json({ erro: 'Não encontrado' }, 404)
