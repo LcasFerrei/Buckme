@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buckme",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./dist" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "buckme", "database_id": "ed5f9f00-10b4-466f-a627-78cdab74700c", "migrations_dir": "migrations" }
+  ]
+}

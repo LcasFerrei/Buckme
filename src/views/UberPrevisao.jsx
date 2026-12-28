@@ -18,7 +18,8 @@ export default function UberPrevisao() {
   const [gastosTxt, setGastosTxt] = useState(() => media ? br(Math.round(media)) : '')
 
   const caixa = num(caixaTxt), gastosMes = comGastos ? num(gastosTxt) : 0
-  const p = previsaoUber(S, alvo, { caixa, gastosMes })
+  const [contarReceber, setContarReceber] = useState(true)
+  const p = previsaoUber(S, alvo, { caixa, gastosMes, contarReceber })
   const pctCaixa = S.caixinhas.find(c => c.tipo === 'caixa')?.pct || 0
   const mu = mediasUber(S), ritmo = ritmoCx(S, 'caixa')
   const lucroDe = v => pctCaixa ? v / (pctCaixa / 100) : v
@@ -71,11 +72,15 @@ export default function UberPrevisao() {
           {comGastos && <label className="pv-in"><span>Gastos por mês</span>
             <span className="uf-in"><i>R$</i><input inputMode="decimal" value={gastosTxt} onChange={e => setGastosTxt(e.target.value)} placeholder="0,00" /></span></label>}
 
+          {p.aReceber > 0 && <label className="pv-chk"><input type="checkbox" checked={contarReceber} onChange={e => setContarReceber(e.target.checked)} />
+            <span>Contar com o que vão te pagar<small>{R(p.aReceber)} das contas divididas. O que já venceu e não pagaram não entra.</small></span></label>}
+
           <div className="pv-conta">
             <div><span>Contas, faturas e parcelas <small>({p.contas.length})</small></span><b className="neg">− {R(p.totContas)}</b></div>
             {comGastos && <div><span>Gastos do dia a dia até {dm(p.fim)}</span><b className="neg">− {R(p.gastosTot)}</b></div>}
             <div><span>Você tem hoje</span><b>+ {R(caixa)}</b></div>
             {p.salarios.map(s => <div key={s.mes}><span>Salário {dm(s.venc)}</span><b>+ {R(s.valor)}</b></div>)}
+            {contarReceber && p.aReceber > 0 && <div><span>Vão te pagar</span><b>+ {R(p.aReceber)}</b></div>}
             {!S.config.salario && <div className="mut"><span>Salário não configurado — coloque em Ajustes</span></div>}
             {p.urgente > 0 && <div><span>Conseguir agora</span><b>+ {R(p.urgente)}</b></div>}
             <div><span>Uber ({sem(p.K)})</span><b>+ {R(p.totalUber)}</b></div>
@@ -118,13 +123,13 @@ export default function UberPrevisao() {
         <Card title="Linha do tempo do caixa" icon="list">
           {p.linha.length ? p.linha.map((e, i) => (
             <div className="row pv-ev" key={i}>
-              <span className={'dot ' + (e.tipo === 'salario' ? 'in' : 'out')}><Icon n={e.tipo === 'salario' ? 'up' : 'down'} s={14} /></span>
+              <span className={'dot ' + (e.tipo !== 'conta' ? 'in' : 'out')}><Icon n={e.tipo !== 'conta' ? 'up' : 'down'} s={14} /></span>
               <div className="grow">
                 <div>{e.desc}</div>
                 <small>{e.atrasada ? <span className="neg">venceu {dBR(e.venc)}</span> : dBR(e.data)}{e.info ? ` · ${e.info}` : ''}</small>
               </div>
               <div className="pv-sv">
-                <b className={e.tipo === 'salario' ? 'pos' : ''}>{e.tipo === 'salario' ? '+' : '−'} {R(e.valor)}</b>
+                <b className={e.tipo !== 'conta' ? 'pos' : ''}>{e.tipo !== 'conta' ? '+' : '−'} {R(e.valor)}</b>
                 <small>caixa depois: {R(Math.max(0, e.saldo))}</small>
               </div>
             </div>

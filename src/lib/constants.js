@@ -1,6 +1,6 @@
 export const CAT_GASTO = ['Alimentação', 'Mercado', 'Transporte', 'Moto', 'Lazer', 'Casa', 'Saúde', 'Compras', 'Outros']
 export const CAT_CONTA = ['Moradia', 'Luz/Água/Internet', 'Celular', 'Cartão de crédito', 'Assinaturas', 'Estudos', 'Seguro', 'Impostos', 'Outros']
-export const TIPO_ENT = { salario: 'Salário', extra: 'Extra (bico/freela/venda)', outro: 'Outro', uber: 'Uber' }
+export const TIPO_ENT = { salario: 'Salário', extra: 'Extra (bico/freela/venda)', outro: 'Outro', uber: 'Uber', reembolso: 'Reembolso' }
 
 /** Cores dos cartões: [nome, cor inicial, cor final, texto escuro?] */
 export const CORES = {

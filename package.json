@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
+    "dev:api": "vite build && wrangler dev --port 8787",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:local": "wrangler d1 migrations apply buckme --local",
+    "deploy": "vite build && wrangler d1 migrations apply buckme --remote && wrangler deploy"
   },
   "type": "module",
   "private": true,
@@ -14,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   }
 }

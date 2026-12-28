@@ -6,8 +6,10 @@ import { Card } from '../components/ui'
 import { estadoInicial, migrar } from '../lib/state'
 import { br, formData, hoje, num } from '../lib/format'
 
+const STATUS = { ok: 'Tudo salvo na nuvem.', salvando: 'Salvando…', carregando: 'Carregando…', offline: 'Sem conexão com a nuvem. O que você mudar fica salvo neste aparelho e sobe depois.' }
+
 export default function Ajustes({ go }) {
-  const { S, update, replace, toast } = useStore()
+  const { S, update, replace, toast, sync, status } = useStore()
   const dlg = useDialog()
   const [pcts, setPcts] = useState(() => Object.fromEntries(S.caixinhas.map(c => [c.id, c.pct])))
   const arquivo = useRef()
@@ -40,6 +42,7 @@ export default function Ajustes({ go }) {
     }
     r.readAsText(file)
   }
+  const sair = async () => { if (!await sync.sair()) toast('Ainda não salvou na nuvem. Tente de novo.') }
   const zerar = async () => {
     if (!await dlg.confirmar({ titulo: 'Apagar todos os dados?', texto: 'Contas, cartões, metas, Uber, tudo. Exporte um backup antes.', ok: 'Continuar', perigo: true, icone: 'trash' })) return
     if (!await dlg.confirmar({ titulo: 'Tem certeza mesmo?', texto: 'Não dá pra desfazer.', ok: 'Apagar tudo', perigo: true, icone: 'alert' })) return
@@ -70,8 +73,13 @@ export default function Ajustes({ go }) {
     </div>
     <div className="col-side">
     <Card>
+      <h2>Nuvem</h2>
+      <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>{STATUS[status]}</p>
+      <div className="btns"><button className="s" onClick={sair}>Sair deste aparelho</button></div>
+    </Card>
+    <Card>
       <h2>Backup</h2>
-      <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>Os dados ficam só neste navegador. Exporte de vez em quando pra não perder.</p>
+      <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>Exporte de vez em quando pra ter uma cópia sua, fora da nuvem.</p>
       <div className="btns">
         <button className="s" onClick={exportar}><Icon n="download" s={15} /> Exportar</button>
         <button className="s" onClick={() => arquivo.current.click()}><Icon n="upload" s={15} /> Importar</button>

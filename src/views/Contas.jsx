@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Receber from './Receber'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
@@ -8,7 +9,7 @@ import FaturaChart from '../components/FaturaChart'
 import { AddTile, Bar, Card, ContaRow, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import {
   anteciparConta, contaPaga, contasDoMes, desfazerAntecipacao, faturaAtual, fechamentoDe, fimEmp, itensFatura,
-  parcelaSerie, restantesEmp, seriesFuturas, statusFatura, togglePago, valorFatura,
+  notaReceber, parcelaSerie, recebiveis, restantesEmp, seriesFuturas, statusFatura, togglePago, valorFatura,
 } from '../lib/calc'
 import { addM, br, dBR, diaMes, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
 
@@ -17,13 +18,14 @@ export default function Contas({ route }) {
   const [cartao, setCartao] = useState(route.cartao || null)
   return <>
     <Seg value={aba} onChange={v => { setAba(v); setCartao(null) }}
-      options={[['mes', 'Mês'], ['futuras', 'Futuras'], ['cartao', 'Cartões'], ['emp', 'Empréstimos']]} />
+      options={[['mes', 'Mês'], ['futuras', 'Futuras'], ['cartao', 'Cartões'], ['emp', 'Empréstimos'], ['receber', 'A receber']]} />
     {aba === 'mes' && <ContasMes />}
     {aba === 'futuras' && <Futuras />}
     {aba === 'cartao' && (cartao
       ? <CartaoDetalhe id={cartao} onBack={() => setCartao(null)} />
       : <Cartoes onOpen={id => { setCartao(id); window.scrollTo(0, 0) }} />)}
     {aba === 'emp' && <Emprestimos />}
+    {aba === 'receber' && <Receber />}
   </>
 }
 
@@ -34,6 +36,7 @@ function ContasMes() {
   const { open } = useSheet()
   const [mes, setMes] = useState(mesAtual)
   const cs = contasDoMes(S, mes), pago = soma(cs.filter(c => c.pago)), tot = soma(cs)
+  const recs = recebiveis(S, mes), dosOutros = soma(recs)
 
   const editVal = async c => {
     const o = (c.k === 'e' ? S.emprestimos : S.contas).find(x => x.id === c.id)
@@ -58,6 +61,7 @@ function ContasMes() {
       if (modo === 'pago') x.pagos[mes] = v; else if (modo === 'parcela') x.parcela = v; else x.valor = v
     })
   }
+  const dividir = c => { const o = S.contas.find(x => x.id === c.id); open('dividir', { col: 'contas', ids: [o.id], desc: o.desc, valor: c.valor, div: o.div, mes }) }
   const del = async id => {
     if (await dlg.confirmar({ titulo: 'Excluir esta conta?', texto: 'Ela some de todos os meses.', ok: 'Excluir', perigo: true, icone: 'trash' }))
       update(s => { s.contas = s.contas.filter(x => x.id !== id) })
@@ -70,13 +74,18 @@ function ContasMes() {
     <div className="grid2" style={{ marginTop: 0 }}>
       <Mini label="Total do mês">{R(tot)}</Mini>
       <Mini label="Falta pagar" cls="warn">{R(tot - pago)}</Mini>
+      {dosOutros > 0 && <>
+        <Mini label="Falta receber" cls="pos">{R(soma(recs.filter(r => !r.recebido)))}</Mini>
+        <Mini label="Total sem a parte dos outros">{R(tot - soma(recs.filter(r => r.tipo !== 'g')))}</Mini>
+      </>}
     </div>
     </div>
     <div className="col-main">
     <Card title="Contas" action={{ label: 'Nova conta', onClick: () => open('conta') }}>
       <Bar p={tot ? pago / tot : 0} />
       {cs.length ? cs.map(c => (
-        <ContaRow key={c.k + c.id} c={c} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))}>
+        <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(r => r.conta === c.k + c.id))} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))}>
+          {c.k === 'c' && <IconBtn n="users" title="Dividir com alguém" onClick={() => dividir(c)} />}
           {c.k !== 'f' && <IconBtn n="edit" title="Mudar valor" onClick={() => editVal(c)} />}
           {c.k === 'c' && <IconBtn n="x" title="Excluir" onClick={() => del(c.id)} />}
         </ContaRow>
@@ -121,11 +130,11 @@ function Futuras() {
     <Card title="Próximos 6 meses">
       <table><thead><tr><th>Mês</th><th>Salário</th><th>Contas</th><th>Sobra</th></tr></thead><tbody>
         {[1, 2, 3, 4, 5, 6].map(i => {
-          const m = addM(cur, i), c = soma(contasDoMes(S, m)), s = S.config.salario - c
+          const m = addM(cur, i), c = soma(contasDoMes(S, m)) - soma(recebiveis(S, m).filter(r => !r.recebido && r.tipo !== 'g')), s = S.config.salario - c
           return <tr key={m}><td>{mesCurto(m)}</td><td>{R(S.config.salario)}</td><td className="neg">{R(c)}</td><td className={s >= 0 ? 'pos' : 'neg'}>{R(s)}</td></tr>
         })}
       </tbody></table>
-      <small className="mut">Inclui contas, parcelas e faturas. Sem contar Uber e extras.{!S.config.salario && ' Coloque seu salário em Ajustes.'}</small>
+      <small className="mut">Inclui contas, parcelas e faturas, já sem o que os outros vão te pagar. Sem contar Uber e extras.{!S.config.salario && ' Coloque seu salário em Ajustes.'}</small>
     </Card>
     {fins.length > 0 && <Card title="Quando cada empréstimo acaba">
       {fins.map(e => <div className="row" key={e.id}><div className="grow">{e.nome}</div><b>{nomeMes(fimEmp(e))}</b></div>)}
@@ -144,6 +153,7 @@ function Futuras() {
           <div style={{ minWidth: 0 }}><h2 style={{ margin: 0 }}>{g.nome}</h2><span className="tag">{g.cat}</span></div>
           <div style={{ display: 'flex', gap: 2 }}>
             <IconBtn n="edit" title="Editar nome/categoria" onClick={() => open('serie', { ids: g.itens.map(i => i.id), nome: g.nome, cat: g.cat })} />
+            <IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'contas', ids: g.itens.map(i => i.id), desc: g.nome, valor: Math.min(...g.itens.map(i => i.valor)), div: g.itens[0].div })} />
             <IconBtn n="trash" title="Excluir tudo" onClick={() => delSerie(g)} />
             {g.itens.length > 1 && <button className={'x seta' + (abertos[g.itens[0].id] ? ' aberta' : '')} onClick={() => alternar(g.itens[0].id)}
               title={abertos[g.itens[0].id] ? 'Ocultar parcelas' : 'Mostrar todas as parcelas'} aria-expanded={!!abertos[g.itens[0].id]}><Icon n="chevDown" s={20} /></button>}
@@ -195,6 +205,7 @@ function CartaoDetalhe({ id, onBack }) {
   const [m, setM] = useState(() => c ? faturaAtual(c) : mesAtual())
   if (!c) return <button className="back" onClick={onBack}><Icon n="left" s={18} /> Todos os cartões</button>
 
+  const recs = recebiveis(S, m).filter(r => r.conta === 'f' + c.id)
   const itens = itensFatura(S, c.id, m), tot = valorFatura(S, c, m), st = statusFatura(c, m), pago = c.pagos[m] != null
   const cats = {}; itens.forEach(x => { const k = x.cat || 'Outros'; cats[k] = (cats[k] || 0) + x.parcela })
   const arr = Object.entries(cats).sort((a, b) => b[1] - a[1]), somaCats = arr.reduce((t, x) => t + x[1], 0)
@@ -218,7 +229,7 @@ function CartaoDetalhe({ id, onBack }) {
         <button className="x" onClick={() => setM(addM(m, 1))} aria-label="Próxima fatura"><Icon n="right" s={20} /></button>
       </div>
       <div className="fat-head">
-        <div><div className="big">{R(tot)}</div><span className={'tag' + (st === 'Fechada' ? ' tag-warn' : '')}>{st}</span></div>
+        <div><div className="big">{R(tot)}</div><span className={'tag' + (st === 'Fechada' ? ' tag-warn' : '')}>{st}</span>{recs.length > 0 && <small className="nota">{notaReceber(recs)}</small>}</div>
         {(tot > 0 || pago) && <button className={pago ? 's' : 'b'} onClick={() => update(s => togglePago(s, 'f', c.id, m))}>
           {pago ? 'Desfazer pagamento' : 'Marcar como paga'}</button>}
       </div>
@@ -227,8 +238,8 @@ function CartaoDetalhe({ id, onBack }) {
     <Card className="o5" title="Compras nesta fatura" action={{ label: 'Compra', onClick: () => open('compra', { cartaoId: c.id }) }}>
       {itens.length ? itens.map(x => (
         <div className="row" key={x.id}>
-          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.cat || 'Outros'}{x.parcelas > 1 && ` · parcela ${x.n}/${x.parcelas}`}</small></div>
-          <b>{R(x.parcela)}</b><IconBtn n="x" title="Excluir compra" onClick={() => delCompra(x)} />
+          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.cat || 'Outros'}{x.parcelas > 1 && ` · parcela ${x.n}/${x.parcelas}`}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.item === x.id))}</small>}</div>
+          <b>{R(x.parcela)}</b><IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'compras', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} /><IconBtn n="x" title="Excluir compra" onClick={() => delCompra(x)} />
         </div>
       )) : <Empty>Nenhuma compra nesta fatura</Empty>}
     </Card>

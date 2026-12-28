@@ -676,3 +676,31 @@ input[type=checkbox] { padding: 0; border-radius: 5px; flex: none; box-shadow: n
 .pv-sem.livre .pv-sv b { color: #6ee7a0; font-weight: 600 }
 .pv-sem .grow { flex: 1; min-width: 0 }
 .pv-conta b { white-space: nowrap }
+
+/* ---------- login e conflito de dados ---------- */
+.portao { min-height: 100vh; min-height: 100dvh; margin-bottom: -100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 20px }
+.portao .card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 22px }
+.portao h2, .portao p { margin: 0 }
+
+/* ---------- contas divididas ---------- */
+.nota { display: block; font-size: 12px }
+.nota, .row .nota { color: #6ee7a0 }
+.row .atrasado { color: var(--yel) }
+.divisao { display: flex; flex-direction: column; gap: 10px; align-items: stretch; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px }
+.divisao label.inline { cursor: pointer }
+.divisao .add { align-self: flex-start }
+.divisao .chip-opt { font-family: inherit }
+.div-pessoa { display: flex; gap: 8px; align-items: center }
+.div-pessoa input { flex: 1; min-width: 0 }
+.div-pessoa input.div-valor { flex: 0 0 104px; text-align: right }
+.div-res { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--mut) }
+.div-res b { color: var(--tx) } .div-res b.pos { color: var(--ac2) }
+@media (max-width: 480px) { .seg:has(> :nth-child(5)) button { font-size: 11.5px; padding: 9px 2px; flex: 1 1 auto } }
+@media (max-width: 480px) {
+  /* linha com dois ou mais botões: eles descem, pra nao espremer o nome */
+  .row:has(> .x + .x) { flex-wrap: wrap; row-gap: 0 }
+  .row:has(> .x + .x) > .grow { flex: 1 1 calc(100% - 165px) }
+  .row:has(> .x + .x)::before { content: ""; order: 1; flex-basis: 100% } /* quebra de linha antes dos botões */
+  .row:has(> .x + .x) > .x { order: 2 }
+  .row > .x:not(.x + .x) { margin-left: auto }
+}

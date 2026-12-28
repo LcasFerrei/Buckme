@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useDialog } from '../components/Dialog'
@@ -5,6 +6,7 @@ import { CardFields } from '../components/CreditCard'
 import { lerCartao, mesFatura } from '../lib/calc'
 import { CAT_GASTO } from '../lib/constants'
 import { formData, hoje, nomeMes, num, uid } from '../lib/format'
+import Divisao, { lerDivisao } from './Divisao'
 
 /** Novo cartão ou edição (quando recebe `c`). */
 export function CartaoForm({ c, onDeleted, close }) {
@@ -33,21 +35,25 @@ export function CartaoForm({ c, onDeleted, close }) {
 
 export function CompraForm({ cartaoId, close }) {
   const { S, update, toast } = useStore()
+  const [valor, setValor] = useState(''), [dv, setDv] = useState(null)
   const salvar = e => {
     const d = formData(e), v = num(d.valor)
     if (!v) return toast('Informe o valor')
+    const { div, erro } = lerDivisao(dv, v)
+    if (erro) return toast(erro)
     const c = S.cartoes.find(x => x.id === (cartaoId || d.cartao)), data = d.data || hoje()
-    update(s => { s.compras.push({ id: uid(), cartao: c.id, desc: d.desc, valor: v, cat: d.cat || 'Outros', parcelas: Math.max(1, parseInt(d.parcelas) || 1), data }) })
+    update(s => { s.compras.push({ id: uid(), cartao: c.id, desc: d.desc, valor: v, cat: d.cat || 'Outros', parcelas: Math.max(1, parseInt(d.parcelas) || 1), data, ...(div && { div }) }) })
     toast('Cai na fatura de ' + nomeMes(mesFatura(c, data))); close()
   }
   return (
     <form className="f" onSubmit={salvar}>
       {!cartaoId && <label className="full">Cartão<select name="cartao">{S.cartoes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
-      <label className="full">Valor total<input name="valor" inputMode="decimal" placeholder="0,00" className="money" required autoFocus /></label>
+      <label className="full">Valor total<input name="valor" inputMode="decimal" placeholder="0,00" className="money" required autoFocus value={valor} onChange={e => setValor(e.target.value)} /></label>
       <label className="full">Descrição<input name="desc" placeholder="tênis, peça da moto…" required /></label>
       <label>Parcelas<input name="parcelas" type="number" min="1" max="24" defaultValue="1" /></label>
       <label>Categoria<select name="cat">{CAT_GASTO.map(k => <option key={k}>{k}</option>)}</select></label>
       <label className="full">Data da compra<input type="date" name="data" defaultValue={hoje()} /></label>
+      <Divisao value={dv} onChange={setDv} total={num(valor)} />
       <button className="b full">Lançar compra</button>
     </form>
   )

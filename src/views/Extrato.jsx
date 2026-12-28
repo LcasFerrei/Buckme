@@ -4,6 +4,7 @@ import { useDialog } from '../components/Dialog'
 import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
 import { Card, Empty, IconBtn, Mini, MonthNav } from '../components/ui'
+import { notaReceber, recebiveis } from '../lib/calc'
 import { TIPO_ENT } from '../lib/constants'
 import { dBR, mesAtual, R, soma } from '../lib/format'
 
@@ -18,6 +19,7 @@ export default function Extrato() {
   const gas = S.gastos.filter(x => x.data.slice(0, 7) === mes)
   const lista = [...ent.map(x => ({ ...x, c: 'entradas' })), ...gas.map(x => ({ ...x, c: 'gastos' }))]
     .sort((a, b) => b.data.localeCompare(a.data))
+  const recs = recebiveis(S, mes)
   const del = async (c, id) => {
     if (await dlg.confirmar({ titulo: c === 'entradas' ? 'Excluir esta entrada?' : 'Excluir este gasto?', ok: 'Excluir', perigo: true, icone: 'trash' }))
       update(s => { s[c] = s[c].filter(x => x.id !== id) })
@@ -41,8 +43,9 @@ export default function Extrato() {
       {lista.length ? lista.map(x => (
         <div className="row" key={x.id}>
           <span className={'dot ' + (x.c === 'entradas' ? 'in' : 'out')}><Icon n={x.c === 'entradas' ? 'up' : 'down'} s={14} /></span>
-          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}</small></div>
+          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.conta === 'g' + x.id))}</small>}</div>
           <b className={x.c === 'entradas' ? 'pos' : 'neg'}>{x.c === 'entradas' ? '+' : '−'} {R(x.valor)}</b>
+          {x.c === 'gastos' && !x.uberId && <IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'gastos', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} />}
           {x.uberId ? <span className="tag">Uber</span> : <IconBtn n="x" title="Excluir" onClick={() => del(x.c, x.id)} />}
         </div>
       )) : <Empty>Nada lançado neste mês</Empty>}

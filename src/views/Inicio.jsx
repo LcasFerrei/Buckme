@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { Bar, Card, ContaRow, Empty, Mini, MonthNav } from '../components/ui'
-import { corCartao, faturaAtual, resumo, restantesEmp, saldoCx, togglePago, valorFatura } from '../lib/calc'
+import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, saldoCx, togglePago, valorFatura } from '../lib/calc'
 import { dBR, diaMes, mesAtual, pad, R, uid } from '../lib/format'
 
 export default function Inicio({ go }) {
   const { S, update, toast } = useStore()
   const [mes, setMes] = useState(mesAtual)
-  const r = resumo(S, mes), pend = r.cs.filter(c => !c.pago)
+  const r = resumo(S, mes), pend = r.cs.filter(c => !c.pago), recs = recebiveis(S, mes)
   const cxs = S.caixinhas.filter(c => c.tipo !== 'caixa')
   const divida = S.emprestimos.reduce((t, e) => t + restantesEmp(e) * e.parcela, 0)
   const alertas = S.moto.km ? S.moto.itens.filter(i => i.ultimo + i.intervalo - S.moto.km < 500) : []
@@ -33,7 +33,7 @@ export default function Inicio({ go }) {
           </div>
         </div>
         <Card className="o3" title="Contas a pagar" icon="receipt">
-          {pend.length ? pend.slice(0, 6).map(c => <ContaRow key={c.k + c.id} c={c} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))} />)
+          {pend.length ? pend.slice(0, 6).map(c => <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(x => x.conta === c.k + c.id))} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))} />)
             : <Empty>Tudo pago neste mês</Empty>}
           {pend.length > 6 && <button className="s" onClick={() => go('contas')}>Ver todas ({pend.length})</button>}
         </Card>
@@ -53,6 +53,7 @@ export default function Inicio({ go }) {
             <Mini label="Ainda a pagar">{R(r.aPagar)}</Mini>
             <Mini label="Sobra prevista" cls={r.previsto >= 0 ? 'pos' : 'neg'}>{R(r.previsto)}</Mini>
           </div>
+          {r.aReceber > 0 && <button className="s full-w" onClick={() => go('contas', { seg: 'receber' })}><Icon n="users" s={16} /> A receber dos outros · {R(r.aReceber)}</button>}
           <div className="split">
             {[['Salário', r.sal], ['Extras', r.ext], ['Uber', r.ub], ['Gastos', r.g]].map(([l, v]) => <div key={l}><small>{l}</small><b>{R(v)}</b></div>)}
           </div>

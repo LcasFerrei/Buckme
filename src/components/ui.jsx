@@ -43,14 +43,14 @@ export const IconBtn = ({ n, onClick, title }) => (
   <button className="x" onClick={onClick} title={title} aria-label={title}><Icon n={n} s={16} /></button>
 )
 
-/** Linha de conta com o botão redondo de "pago". */
-export function ContaRow({ c, onToggle, children }) {
+/** Linha de conta com o botão redondo de "pago". `nota`: o que os outros devem dela. */
+export function ContaRow({ c, onToggle, nota, children }) {
   return (
     <div className="row">
       <button className={'chk' + (c.pago ? ' on' : '')} onClick={onToggle} aria-label={c.pago ? 'Desmarcar pagamento' : 'Marcar como pago'}>
         {c.pago && <Icon n="check" s={14} />}
       </button>
-      <div className="grow"><div>{c.desc}</div><small>dia {c.dia} · {c.info}</small></div>
+      <div className="grow"><div>{c.desc}</div><small>dia {c.dia} · {c.info}</small>{nota && <small className="nota">{nota}</small>}</div>
       <b className={c.pago ? 'mut' : ''}>{R(c.valor)}</b>
       {children}
     </div>

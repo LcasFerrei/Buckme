@@ -3,5 +3,8 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  server: { host: true }, // permite abrir no celular pela mesma rede Wi-Fi
+  server: {
+    host: true, // permite abrir no celular pela mesma rede Wi-Fi
+    proxy: { '/api': 'http://127.0.0.1:8787' }, // npm run dev:api
+  },
 })

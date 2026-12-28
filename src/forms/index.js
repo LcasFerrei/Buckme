@@ -2,6 +2,7 @@ import QuickMenu from './QuickMenu'
 import { EntradaForm, GastoForm } from './Lancamentos'
 import { ContaForm, EmprestimoForm, FuturaForm, SerieForm } from './ContasForms'
 import { CartaoForm, CompraForm } from './CartaoForms'
+import { DividirForm } from './Divisao'
 import UberForm from './UberForm'
 import { IdeiaForm, ProjetoForm } from './MetasForms'
 import { KmForm, MotoItemForm } from './MotoForms'
@@ -17,6 +18,7 @@ export const FORMS = {
   emprestimo: { title: 'Novo empréstimo', C: EmprestimoForm },
   cartao: { title: p => (p.c ? 'Editar cartão' : 'Novo cartão'), C: CartaoForm },
   compra: { title: 'Compra no cartão', C: CompraForm },
+  dividir: { title: 'Dividir com alguém', C: DividirForm },
   uber: { title: 'Semana do Uber', C: UberForm },
   projeto: { title: 'Novo projeto', C: ProjetoForm },
   ideia: { title: 'Nova ideia', C: IdeiaForm },
