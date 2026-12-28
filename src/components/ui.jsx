@@ -2,8 +2,8 @@ import Icon from './Icon'
 import { addM, nomeMes, R } from '../lib/format'
 
 /** Bloco. `action` = { label, onClick, icon? } vira um botãozinho no canto do título. */
-export const Card = ({ title, icon, action, children, className = '', style }) => (
-  <div className={'card ' + className} style={style}>
+export const Card = ({ title, icon, action, children, className = '', ...resto }) => (
+  <div className={'card ' + className} {...resto}>
     {(title || action) && <div className="card-head">
       {title ? <h3>{icon && <Icon n={icon} s={15} />}{title}</h3> : <span />}
       {action && <button className="add" onClick={action.onClick}><Icon n={action.icon || 'plus'} s={14} />{action.label}</button>}

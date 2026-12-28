@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
+import GastosCategoria from '../components/GastosCategoria'
 import { usePagar } from '../components/usePagar'
 import { Bar, Card, ContaRow, Empty, Mini, MonthNav } from '../components/ui'
 import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, salarioDe, saldoCx, totalHoje, valorFatura } from '../lib/calc'
 import { dBR, diaMes, mesAtual, nomeMes, R, uid } from '../lib/format'
 
-/** Abre só com o total que tem hoje; o mês em detalhe fica atrás do botão. */
+/** Abre com o total que tem hoje e onde gastou no mês; o resto do mês fica atrás do botão. */
 export default function Inicio({ go }) {
   const { S, update, toast } = useStore()
   const [mes, setMes] = useState(mesAtual), [aberto, setAberto] = useState(false)
@@ -31,10 +32,12 @@ export default function Inicio({ go }) {
         <div><span className="dot meta"><Icon n="target" s={15} /></span><small>Guardado nas metas</small><b>{R(tenho.metas)}</b></div>
       </div>
     </div>
-    <button className="s full-w ini-abrir" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Esconder detalhes' : 'Ver detalhes do mês'} <Icon n="chevDown" s={16} /></button>
+    <button className="s full-w ini-abrir" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setMes(mesAtual()) }}>{aberto ? 'Esconder detalhes' : 'Ver detalhes do mês'} <Icon n="chevDown" s={16} /></button>
+
+    {aberto && <MonthNav mes={mes} setMes={setMes} />}
+    <GastosCategoria mes={mes} />
 
     {aberto && <>
-    <MonthNav mes={mes} setMes={setMes} />
     <div className="dash">
       <div className="col">
         <Card className="o1" title={`Resumo de ${nomeMes(mes).split(' ')[0].toLowerCase()}`} icon="list">

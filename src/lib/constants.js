@@ -2,6 +2,9 @@ export const CAT_GASTO = ['Alimentação', 'Mercado', 'Transporte', 'Moto', 'Laz
 export const CAT_CONTA = ['Moradia', 'Luz/Água/Internet', 'Celular', 'Cartão de crédito', 'Assinaturas', 'Estudos', 'Seguro', 'Impostos', 'Outros']
 export const TIPO_ENT = { salario: 'Salário', extra: 'Extra (bico/freela/venda)', outro: 'Outro', uber: 'Uber', reembolso: 'Reembolso' }
 
+/** Cores dos cartões nos gráficos, pela ordem de cadastro (conferidas pra daltonismo no fundo dos blocos; não trocar a ordem). */
+export const CORES_GRAFICO = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
+
 /** Cores dos cartões: [nome, cor inicial, cor final, texto escuro?] */
 export const CORES = {
   roxo: ['Roxo', '#9b2bf0', '#4f0896'],

@@ -7,9 +7,10 @@ import { useDialog } from '../components/Dialog'
 import CreditCard from '../components/CreditCard'
 import { usePagar } from '../components/usePagar'
 import FaturaChart from '../components/FaturaChart'
+import UsoCartoes from '../components/UsoCartoes'
 import { AddTile, Bar, Card, ContaRow, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import {
-  anteciparConta, caixaHoje, contaPaga, contasDoMes, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
+  anteciparConta, caixaHoje, contaPaga, contasDoMes, descontoAntec, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
   notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, restosDaFatura, statusFatura, valorFatura,
 } from '../lib/calc'
 import { addM, br, dBR, diaMes, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
@@ -207,10 +208,13 @@ function Futuras() {
 function Cartoes({ onOpen }) {
   const { S } = useStore()
   const { open } = useSheet()
-  return <div className="cards">
-    {S.cartoes.map(c => <CreditCard key={c.id} c={c} onClick={() => onOpen(c.id)} />)}
-    <AddTile label="Adicionar cartão" onClick={() => open('cartao')} />
-  </div>
+  return <>
+    <div className="cards">
+      {S.cartoes.map(c => <CreditCard key={c.id} c={c} onClick={() => onOpen(c.id)} />)}
+      <AddTile label="Adicionar cartão" onClick={() => open('cartao')} />
+    </div>
+    <UsoCartoes onOpen={onOpen} />
+  </>
 }
 
 function CartaoDetalhe({ id, onBack }) {
@@ -292,7 +296,8 @@ function Emprestimos() {
   return <div className="grid-cards">
     {S.emprestimos.map(e => {
       const rest = restantesEmp(e), pagas = e.total - rest
-      return <Card key={e.id}>
+      const ver = () => open('parcelas', { id: e.id })
+      return <Card key={e.id} className="emp-card" onClick={ev => !ev.target.closest('button') && ver()}>
         <div className="card-head">
           <h2 style={{ margin: 0, minWidth: 0 }}>{e.nome}</h2>
           <div style={{ display: 'flex', gap: 2 }}>
@@ -309,11 +314,12 @@ function Emprestimos() {
         </div>
         {(e.antec || []).map(a => (
           <div className="row" key={a.id}>
-            <div className="grow"><div>{a.parcelas.length} parcela(s) antecipada(s)</div><small>pago em {dBR(a.data)}</small></div>
+            <div className="grow"><div>{a.parcelas.length} parcela(s) antecipada(s)</div><small>pago em {dBR(a.data)}</small>{descontoAntec(e, a) > 0.005 && <small className="nota">economizou {R(descontoAntec(e, a))}</small>}</div>
             <b>{R(a.valor)}</b><IconBtn n="x" title="Desfazer antecipação" onClick={() => desfazer(e, a)} />
           </div>
         ))}
-        {rest > 0 && <button className="s full-w" onClick={() => open('antecipar', { e })}><Icon n="check" s={16} /> Paguei adiantado</button>}
+        <button className="s full-w" onClick={ver}><Icon n="list" s={16} /> {rest ? 'Ver parcelas e avisar pagamento' : 'Ver parcelas'}</button>
+        {rest > 1 && <button className="s full-w" onClick={() => open('antecipar', { e })}><Icon n="check" s={16} /> Paguei várias de uma vez</button>}
       </Card>
     })}
     <AddTile label="Adicionar empréstimo" onClick={() => open('emprestimo')} />

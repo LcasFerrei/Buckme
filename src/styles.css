@@ -106,6 +106,15 @@ h3 { font-size: 13px; margin: 0 0 10px; color: var(--ac2); font-weight: 700; dis
 .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line) }
 .row:last-child { border-bottom: 0 }
 .row.link { cursor: pointer }
+.emp-card { cursor: pointer; transition: border-color .15s }
+.emp-card:hover { border-color: var(--ac) }
+.parcelas > .chips { margin: 0 0 10px }
+.parcelas > p { margin: 0 0 12px; font-size: 13.5px }
+.parcelas .chip-opt { font-family: inherit }
+button.row.parc { width: 100%; background: none; border-width: 0 0 1px; color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+.parc .grow > span, .parc .grow > small { display: block }
+.parcelas .chk { flex: none }
+.parc-foot .full-w { margin-top: 0 }
 .row .grow { flex: 1; min-width: 0 }
 .row .grow > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
 .row small { color: var(--mut) }
@@ -202,6 +211,24 @@ th { color: var(--ac2); font-weight: 600; font-size: 12px }
 /* ---------- gráfico ---------- */
 .chart-svg { display: block; width: 100%; height: auto; overflow: visible }
 .leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--mut); margin-top: 10px }
+.uso { margin-top: 16px }
+.uso .chart-svg { margin: 12px 0 4px }
+@media (min-width: 900px) { .uso-corpo { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 36px; align-items: center } }
+.uso-mes { cursor: pointer; outline: none }
+.uso-mes:focus-visible > rect { stroke: var(--ac2); stroke-width: 1.5 }
+.uso-tot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0 8px; border-bottom: 1px solid var(--line) }
+.uso-tot b, .uso-cartao b { font-variant-numeric: tabular-nums }
+button.uso-cartao { width: 100%; background: none; border-width: 0 0 1px; border-radius: 0; color: var(--tx); font: inherit; text-align: left }
+.uso-cartao i, .tip i { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px }
+.tip i { margin-right: 6px }
+.gcat-tot { margin-bottom: 8px }
+.gcat-tot b { display: block; font-size: 22px }
+button.hb { width: 100%; padding: 7px 0; margin-bottom: 4px; background: none; border: 0; color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+button.hb > span { display: flex; align-items: center; gap: 4px }
+button.hb .ico { color: var(--mut); transition: transform .15s }
+button.hb[aria-expanded=true] .ico { transform: rotate(180deg) }
+button.hb:focus-visible, .uso-cartao:focus-visible { outline: 2px solid var(--ac2); outline-offset: 2px }
+.gcat-itens { margin: 2px 0 10px; padding-left: 12px; border-left: 2px solid var(--line) }
 .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
 .tip { position: fixed; pointer-events: none; background: var(--tx); color: #1a1026; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; z-index: 20; white-space: nowrap; box-shadow: 0 6px 18px #0008 }
 

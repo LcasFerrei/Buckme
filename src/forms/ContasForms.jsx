@@ -127,42 +127,42 @@ export function EmprestimoForm({ e, close }) {
   )
 }
 
-/** Parcelas do empréstimo pagas antes da hora, com ou sem desconto. */
-export function AntecipacaoForm({ e, close }) {
+/** Parcelas do empréstimo pagas antes da hora, com ou sem desconto. `ps`: já veio escolhido da lista de parcelas. */
+export function AntecipacaoForm({ e, ps: escolhidas, close }) {
   const { update, toast } = useStore()
   const max = parcelasAbertas(e).length
-  const [qtd, setQtd] = useState('1'), [quais, setQuais] = useState('fim')
+  const [qtd, setQtd] = useState(String(escolhidas?.length || 1)), [quais, setQuais] = useState('fim')
   const [valor, setValor] = useState(null) // null = ainda não mexeu: segue qtd x parcela
   const n = Math.max(0, Math.min(max, parseInt(qtd) || 0)), cheio = Math.round(n * e.parcela * 100) / 100
   const texto = valor ?? (n ? br(cheio.toFixed(2)) : ''), pago = num(texto)
-  const ps = n ? escolherAntec(e, n, quais) : []
+  const ps = escolhidas ? parcelasAbertas(e).filter(x => escolhidas.includes(x.p)) : n ? escolherAntec(e, n, quais) : []
   const depois = { ...e, antec: [...(e.antec || []), { parcelas: ps.map(x => x.p) }] }, fim = fimEmp(depois)
 
   const salvar = ev => {
     const d = formData(ev)
     if (!n || n !== parseInt(qtd)) return toast(`Escolha de 1 a ${max} parcelas`)
     if (!pago) return toast('Informe quanto você pagou')
-    update(s => anteciparEmp(s.emprestimos.find(x => x.id === e.id), { qtd: n, quais, valor: pago, data: d.data }))
-    toast(fim ? 'Antecipação registrada' : 'Empréstimo quitado!'); close()
+    update(s => anteciparEmp(s.emprestimos.find(x => x.id === e.id), { qtd: n, quais, ps: escolhidas, valor: pago, data: d.data || hoje() }))
+    toast(fim ? cheio - pago > 0.005 ? `Pagamento registrado: você economizou ${R(cheio - pago)}` : 'Pagamento registrado' : 'Empréstimo quitado!'); close()
   }
   return (
     <form className="f" onSubmit={salvar}>
-      <div className="full"><b>{e.nome}</b><br /><small className="mut">faltam {max} parcela(s) de {R(e.parcela)}</small></div>
-      <div className="full chips">
+      <div className="full"><b>{e.nome}</b><br /><small className="mut">{escolhidas ? `${ps.length > 1 ? 'parcelas' : 'parcela'} ${ps.map(x => x.p).join(', ')} de ${e.total} · valor cheio ${R(cheio)}` : `faltam ${max} parcela(s) de ${R(e.parcela)}`}</small></div>
+      {!escolhidas && <><div className="full chips">
         {[['fim', 'Últimas parcelas'], ['prox', 'Próximas parcelas']].map(([k, l]) => (
           <button type="button" key={k} className={'chip-opt' + (quais === k ? ' on' : '')} aria-pressed={quais === k} onClick={() => setQuais(k)}>{l}</button>
         ))}
       </div>
-      <label>Quantas parcelas?<input name="qtd" type="number" min="1" max={max} value={qtd} onChange={x => setQtd(x.target.value)} required autoFocus /></label>
-      <label>Quanto pagou no total<input name="valor" inputMode="decimal" value={texto} onChange={x => setValor(x.target.value)} required /></label>
-      <button type="button" className="s full" onClick={() => setQtd(String(max))}>Quitei tudo ({max})</button>
+      <label>Quantas parcelas?<input name="qtd" type="number" min="1" max={max} value={qtd} onChange={x => setQtd(x.target.value)} required autoFocus /></label></>}
+      <label className={escolhidas ? 'full' : ''}>{escolhidas ? 'Quanto você pagou (com o desconto, se teve)' : 'Quanto pagou no total'}<input name="valor" inputMode="decimal" value={texto} onChange={x => setValor(x.target.value)} required /></label>
+      {!escolhidas && <button type="button" className="s full" onClick={() => setQtd(String(max))}>Quitei tudo ({max})</button>}
       <label className="full">Data do pagamento<input type="date" name="data" defaultValue={hoje()} max={hoje()} required /></label>
       {n > 0 && <div className="full div-res">
         <span>{fim ? <>Última parcela passa a ser <b>{mesCurto(fim)}</b></> : <b>Empréstimo quitado</b>}</span>
         {cheio - pago > 0.005 && pago > 0 && <span>Desconto <b className="pos">{R(cheio - pago)}</b></span>}
       </div>}
       <button className="b full">Registrar pagamento</button>
-      <small className="mut full">{quais === 'fim' ? 'Encurta o empréstimo: as parcelas dos próximos meses continuam.' : 'Você fica sem parcela nos próximos meses, e o fim continua igual.'} O valor sai do caixa no mês do pagamento.</small>
+      <small className="mut full">{escolhidas ? '' : quais === 'fim' ? 'Encurta o empréstimo: as parcelas dos próximos meses continuam.' : 'Você fica sem parcela nos próximos meses, e o fim continua igual.'} O valor sai do caixa no mês do pagamento.</small>
     </form>
   )
 }

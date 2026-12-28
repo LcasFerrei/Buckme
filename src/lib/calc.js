@@ -54,6 +54,27 @@ export function pagarFatura(d, cid, m, p) {
   if (r.rotativo > 0) add(`Saldo da fatura ${mes}${p.juros > 0 ? ' + juros' : ''}`, r.rotativo, 1)
   if (p.modo === 'parcelado') add(`Parcelamento da fatura ${mes}`, cent(p.parcelas * p.parcela), p.parcelas)
 }
+/** Fatura de cada cartão mês a mês, de 5 meses atrás a 6 à frente, sem as pontas vazias: { meses: [{ m, valores, total }], max }. */
+export function usoCartoes(S) {
+  const meses = Array.from({ length: 12 }, (_, i) => {
+    const m = addM(mesAtual(), i - 5), valores = S.cartoes.map(c => valorFatura(S, c, m))
+    return { m, valores, total: valores.reduce((t, v) => t + v, 0) }
+  })
+  while (meses.length && !meses[0].total) meses.shift()
+  while (meses.length && !meses[meses.length - 1].total) meses.pop()
+  return { meses, max: Math.max(...meses.map(x => x.total), 1) }
+}
+/** Gastos do dia a dia + compras no cartão feitas no mês, do maior pro menor. O resto de fatura não conta: a compra original já contou. */
+export function gastosPorCategoria(S, m) {
+  const cats = {}
+  ;[...S.gastos, ...S.compras.filter(x => !x.deFatura)].filter(x => x.data.slice(0, 7) === m).forEach(x => {
+    const c = cats[x.cat || 'Outros'] ||= { cat: x.cat || 'Outros', valor: 0, itens: [] }
+    c.valor += x.valor; c.itens.push(x)
+  })
+  const l = Object.values(cats).sort((a, b) => b.valor - a.valor)
+  l.forEach(c => c.itens.sort((a, b) => b.valor - a.valor))
+  return l
+}
 export const corCartao = c => { const p = CORES[c.cor] || CORES.roxo; return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3] } }
 export function lerCartao(d, c) {
   c.nome = d.nome || c.nome; c.cor = d.cor || 'roxo'
@@ -231,9 +252,20 @@ export const minTotalEmp = e => Math.max(e.pagasAntes + 1, ...Object.keys(e.pago
 /** Quais parcelas uma antecipação quita: 'fim' (as últimas, encurta o empréstimo) ou 'prox' (as próximas). */
 export const escolherAntec = (e, qtd, quais) => { const ab = parcelasAbertas(e); return quais === 'fim' ? ab.slice(Math.max(0, ab.length - qtd)) : ab.slice(0, qtd) }
 /** Muta o rascunho. */
-export function anteciparEmp(e, { qtd, quais, valor, data }) {
-  (e.antec ||= []).push({ id: uid(), data, valor, parcelas: escolherAntec(e, qtd, quais).map(x => x.p) })
+export function anteciparEmp(e, { qtd, quais, ps, valor, data }) {
+  const parcelas = ps || escolherAntec(e, qtd, quais).map(x => x.p), m = addM(e.inicio, parcelas[0] - e.pagasAntes - 1)
+  // uma parcela só, paga no próprio mês: é pagamento normal, com o valor que saiu
+  if (parcelas.length === 1 && m === data.slice(0, 7)) { e.pagos[m] = valor; return }
+  ;(e.antec ||= []).push({ id: uid(), data, valor, parcelas, cheio: Math.round(parcelas.length * e.parcela * 100) / 100 })
 }
+/** Quanto economizou pagando adiantado. `cheio`: o que as parcelas custariam (antes não era guardado). */
+export const descontoAntec = (e, a) => Math.max(0, (a.cheio ?? a.parcelas.length * e.parcela) - a.valor)
+/** Todas as parcelas: [{ p, m, data, status: 'antes' | 'paga' | 'aberta', valor, antec? }]. */
+export const parcelasEmp = e => Array.from({ length: e.total }, (_, i) => {
+  const p = i + 1, m = addM(e.inicio, p - e.pagasAntes - 1), a = (e.antec || []).find(a => a.parcelas.includes(p)), base = { p, m, data: diaMes(m, e.dia) }
+  return p <= e.pagasAntes ? { ...base, status: 'antes', valor: e.parcela } : a ? { ...base, status: 'paga', valor: a.valor / a.parcelas.length, antec: a }
+    : e.pagos[m] != null ? { ...base, status: 'paga', valor: e.pagos[m] } : { ...base, status: 'aberta', valor: e.parcela }
+})
 
 export const custoKm = S => S.moto.itens.reduce((t, i) => t + (i.intervalo ? i.custo / i.intervalo : 0), 0)
 
