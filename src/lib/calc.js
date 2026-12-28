@@ -86,14 +86,19 @@ export function contasDoMes(S, m) {
 /** Mês que a entrada paga. Quase sempre é o da data; o salário do dia 30/12, por exemplo, tem mes = janeiro. */
 export const mesEnt = x => x.mes || x.data.slice(0, 7)
 
+/** Guardar numa meta tira do saldo do mês e retirar devolve. Não mexem no saldo: o que veio direto do Uber
+ *  (nunca passou por ele) e o que foi marcado `fora` (já estava guardado, ou foi gasto direto da caixinha). */
+export const mexeNoSaldo = x => !x.uberId && !x.fora
+export const guardadoNoMes = (S, m) => soma(S.movs.filter(x => mexeNoSaldo(x) && x.data.slice(0, 7) === m))
+
 export function resumo(S, m) {
   const ent = S.entradas.filter(x => mesEnt(x) === m)
   const sal = soma(ent.filter(x => x.tipo === 'salario')), ub = soma(ent.filter(x => x.tipo === 'uber')), ext = soma(ent) - sal - ub
   const g = soma(S.gastos.filter(x => x.data.slice(0, 7) === m))
   const cs = contasDoMes(S, m), pagas = soma(cs.filter(c => c.pago)), aPagar = soma(cs.filter(c => !c.pago))
-  const entrou = sal + ub + ext, saiu = g + pagas, saldo = entrou - saiu
+  const entrou = sal + ub + ext, saiu = g + pagas, guardado = guardadoNoMes(S, m), saldo = entrou - saiu - guardado
   const aReceber = soma(recebiveis(S, m).filter(r => !r.recebido))
-  return { sal, ub, ext, g, cs, pagas, aPagar, aReceber, entrou, saiu, saldo, previsto: saldo - aPagar + aReceber }
+  return { sal, ub, ext, g, cs, pagas, aPagar, aReceber, entrou, saiu, guardado, saldo, previsto: saldo - aPagar + aReceber }
 }
 
 /* ---------- contas divididas ----------

@@ -3,7 +3,7 @@ import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
 import { useDialog } from '../components/Dialog'
 import { AddTile, Card, Empty, IconBtn } from '../components/ui'
-import { ritmoCx, saldoCx } from '../lib/calc'
+import { mexeNoSaldo, ritmoCx, saldoCx } from '../lib/calc'
 import { br, dBR, hoje, num, R, uid } from '../lib/format'
 
 const SEM = 6048e5
@@ -40,16 +40,19 @@ function Anel({ p, size = 64, stroke = 7, children }) {
 }
 
 function useAcoes() {
-  const { update } = useStore()
+  const { S, update } = useStore()
   const dlg = useDialog()
   const mov = async (c, sinal) => {
     const r = await dlg.form({
       titulo: sinal > 0 ? `Guardar em ${c.nome}` : `Retirar de ${c.nome}`,
-      campos: [{ name: 'valor', label: 'Valor', tipo: 'money', placeholder: '0,00' }, { name: 'desc', label: 'Descrição (opcional)', placeholder: sinal > 0 ? 'Depósito' : 'Retirada' }],
+      campos: [{ name: 'valor', label: 'Valor', tipo: 'money', placeholder: '0,00' }, { name: 'desc', label: 'Descrição (opcional)', placeholder: sinal > 0 ? 'Depósito' : 'Retirada' },
+        { name: 'saldo', label: sinal > 0 ? 'De onde vem' : 'Pra onde vai', opcoes: sinal > 0
+          ? [['sim', 'Do saldo do mês'], ['nao', 'Já estava guardado (não desconta do saldo)']]
+          : [['sim', 'Volta pro saldo do mês'], ['nao', 'Já gastei (não volta pro saldo)']] }],
       ok: sinal > 0 ? 'Guardar' : 'Retirar',
     })
     const v = num(r?.valor); if (!v) return
-    update(s => { s.movs.push({ id: uid(), cx: c.id, valor: v * sinal, data: hoje(), desc: r.desc || (sinal > 0 ? 'Depósito manual' : 'Retirada') }) })
+    update(s => { s.movs.push({ id: uid(), cx: c.id, valor: v * sinal, data: hoje(), desc: r.desc || (sinal > 0 ? 'Depósito manual' : 'Retirada'), ...(r.saldo === 'nao' && { fora: true }) }) })
   }
   const editar = async c => {
     const r = await dlg.form({
@@ -63,8 +66,9 @@ function useAcoes() {
     update(s => { const x = s.caixinhas.find(y => y.id === c.id); x.nome = r.nome || x.nome; x.meta = num(r.meta); x.data = r.data || '' })
   }
   const excluir = async (c, depois) => {
-    if (!await dlg.confirmar({ titulo: `Excluir ${c.nome}?`, texto: 'A meta e todo o histórico dela serão apagados.', ok: 'Excluir', perigo: true, icone: 'trash' })) return
-    update(s => { s.caixinhas = s.caixinhas.filter(x => x.id !== c.id); s.movs = s.movs.filter(x => x.cx !== c.id) })
+    const tem = saldoCx(S, c.id)
+    if (!await dlg.confirmar({ titulo: `Excluir ${c.nome}?`, texto: 'A meta será apagada.' + (tem > 0 ? ` Os ${R(tem)} guardados não voltam pro saldo do mês. Se quiser eles de volta, toque em Retirar antes.` : ''), ok: 'Excluir', perigo: true, icone: 'trash' })) return
+    update(s => { s.caixinhas = s.caixinhas.filter(x => x.id !== c.id); s.movs = s.movs.filter(x => x.cx !== c.id || mexeNoSaldo(x)); s.movs.forEach(x => { if (x.cx === c.id) x.nome = c.nome }) }) // o que mexeu no saldo fica no extrato
     depois?.()
   }
   return { mov, editar, excluir }
@@ -206,7 +210,7 @@ function Detalhe({ c, voltar }) {
           {hist.length ? hist.map(x => (
             <div className="row" key={x.id}>
               <span className={'dot ' + (x.valor >= 0 ? 'in' : 'out')}><Icon n={x.valor >= 0 ? 'up' : 'down'} s={14} /></span>
-              <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)}{x.uberId ? ' · Uber' : ''}</small></div>
+              <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)}{x.uberId ? ' · Uber' : x.fora ? ' · não mexeu no saldo' : ''}</small></div>
               <b className={x.valor >= 0 ? 'pos' : 'neg'}>{x.valor >= 0 ? '+' : '−'} {R(Math.abs(x.valor))}</b>
             </div>
           )) : <Empty>Nada guardado ainda</Empty>}

@@ -60,7 +60,7 @@ export default function Moto() {
       s.moto.hist ??= []
       s.moto.hist.push({ id: uid(), item: i.nome, km: kmFeito, valor: v, data: hoje(), de: v > 0 ? (daCaixinha ? 'caixinha' : 'gasto') : '' })
       if (v > 0) {
-        if (daCaixinha) s.movs.push({ id: uid(), cx: 'moto', valor: -v, data: hoje(), desc: i.nome })
+        if (daCaixinha) s.movs.push({ id: uid(), cx: 'moto', valor: -v, data: hoje(), desc: i.nome, fora: true })
         else s.gastos.push({ id: uid(), desc: i.nome, valor: v, cat: 'Moto', data: hoje() })
       }
     })

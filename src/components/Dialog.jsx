@@ -10,7 +10,7 @@ const CANCELA = { confirmar: false, escolher: null, form: null, avisar: true }
  *   await dlg.escolher({ titulo, texto, opcoes: [{ v, label, desc }] }) -> v | null
  *   await dlg.form({ titulo, texto, campos: [{ name, label, valor, tipo }], ok }) -> { campos } | null
  *   await dlg.avisar({ titulo, texto })
- * tipo do campo: 'money' | 'km' | 'date' | 'text'
+ * tipo do campo: 'money' | 'km' | 'date' | 'text'; com `opcoes: [[v, label]]` vira uma lista
  */
 export function DialogProvider({ children }) {
   const [d, setD] = useState(null)
@@ -62,10 +62,10 @@ export function DialogProvider({ children }) {
               <form className="f" onSubmit={e => { e.preventDefault(); fechar(Object.fromEntries(new FormData(e.currentTarget))) }}>
                 {d.campos.map((c, i) => (
                   <label key={c.name} className={c.meia ? '' : 'full'}>{c.label}
-                    <input name={c.name} defaultValue={c.valor ?? ''} placeholder={c.placeholder} autoFocus={i === 0}
+                    {c.opcoes ? <select name={c.name} defaultValue={c.valor}>{c.opcoes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <input name={c.name} defaultValue={c.valor ?? ''} placeholder={c.placeholder} autoFocus={i === 0}
                       type={c.tipo === 'date' ? 'date' : 'text'}
                       inputMode={c.tipo === 'money' ? 'decimal' : c.tipo === 'km' ? 'numeric' : undefined}
-                      className={c.tipo === 'money' && d.campos.length === 1 ? 'money' : undefined} />
+                      className={c.tipo === 'money' && d.campos.length === 1 ? 'money' : undefined} />}
                   </label>
                 ))}
                 <div className="dlg-btns full">

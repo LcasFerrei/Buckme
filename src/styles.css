@@ -12,6 +12,7 @@
   --acbg: rgba(139, 61, 255, .2);
   --red: #ff6b8a;
   --yel: #f5c056;
+  --verde: #5fe3b0;
   --r: 18px;
 }
 
@@ -75,6 +76,9 @@ h3 { font-size: 13px; margin: 0 0 10px; color: var(--ac2); font-weight: 700; dis
 .dot { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center }
 .dot.in { background: rgba(255, 255, 255, .18); color: #fff }
 .dot.out { background: rgba(255, 107, 138, .25); color: #ffc2cf }
+.dot.meta { background: rgba(95, 227, 176, .2); color: var(--verde) }
+.meta-cor { color: var(--verde) }
+.hrow > .larga, .grid2 > .full-col { grid-column: 1 / -1 }
 
 .split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line) }
 .split small { display: block; color: var(--mut); font-size: 11px }

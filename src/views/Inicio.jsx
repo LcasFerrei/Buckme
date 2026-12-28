@@ -31,6 +31,7 @@ export default function Inicio({ go }) {
           <div className="hrow">
             <div><span className="dot in"><Icon n="up" s={15} /></span><small>Entrou</small><b>{R(r.entrou)}</b></div>
             <div><span className="dot out"><Icon n="down" s={15} /></span><small>Saiu</small><b>{R(r.saiu)}</b></div>
+            {Math.abs(r.guardado) > .004 && <div className="larga"><span className="dot meta"><Icon n="target" s={15} /></span><small>{r.guardado > 0 ? 'Guardado nas metas' : 'Retirado das metas'}</small><b>{R(Math.abs(r.guardado))}</b></div>}
           </div>
         </div>
         <Card className="o3" title="Contas a pagar" icon="receipt">
