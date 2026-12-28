@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
+import { usePagar } from '../components/usePagar'
 import { Bar, Card, ContaRow, Empty, Mini, MonthNav } from '../components/ui'
-import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, salarioDe, saldoCx, togglePago, valorFatura } from '../lib/calc'
+import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, salarioDe, saldoCx, valorFatura } from '../lib/calc'
 import { dBR, diaMes, mesAtual, R, uid } from '../lib/format'
 
 export default function Inicio({ go }) {
   const { S, update, toast } = useStore()
   const [mes, setMes] = useState(mesAtual)
+  const pagar = usePagar()
   const r = resumo(S, mes), pend = r.cs.filter(c => !c.pago), recs = recebiveis(S, mes)
   const cxs = S.caixinhas.filter(c => c.tipo !== 'caixa')
   const divida = S.emprestimos.reduce((t, e) => t + restantesEmp(e) * e.parcela, 0)
@@ -32,7 +34,7 @@ export default function Inicio({ go }) {
           </div>
         </div>
         <Card className="o3" title="Contas a pagar" icon="receipt">
-          {pend.length ? pend.slice(0, 6).map(c => <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(x => x.conta === c.k + c.id))} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))} />)
+          {pend.length ? pend.slice(0, 6).map(c => <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(x => x.conta === c.k + c.id))} onToggle={() => pagar(c.k, c.id, mes)} />)
             : <Empty>Tudo pago neste mês</Empty>}
           {pend.length > 6 && <button className="s" onClick={() => go('contas')}>Ver todas ({pend.length})</button>}
         </Card>

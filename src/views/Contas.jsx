@@ -5,11 +5,12 @@ import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
 import { useDialog } from '../components/Dialog'
 import CreditCard from '../components/CreditCard'
+import { usePagar } from '../components/usePagar'
 import FaturaChart from '../components/FaturaChart'
 import { AddTile, Bar, Card, ContaRow, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import {
-  anteciparConta, caixaHoje, contaPaga, contasDoMes, desfazerAntecipacao, faturaAtual, fechamentoDe, fimEmp, itensFatura,
-  notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, statusFatura, togglePago, valorFatura,
+  anteciparConta, caixaHoje, contaPaga, contasDoMes, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
+  notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, restosDaFatura, statusFatura, valorFatura,
 } from '../lib/calc'
 import { addM, br, dBR, diaMes, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
 
@@ -35,6 +36,7 @@ function ContasMes({ go }) {
   const dlg = useDialog()
   const { open } = useSheet()
   const [mes, setMes] = useState(mesAtual)
+  const pagar = usePagar()
   const cs = contasDoMes(S, mes), pago = soma(cs.filter(c => c.pago)), tot = soma(cs)
   const recs = recebiveis(S, mes), dosOutros = soma(recs)
   const pv = mes >= mesAtual() && mes <= addM(mesAtual(), 12) ? previsaoUber(S, mes, { caixa: Math.max(0, caixaHoje(S)), contarReceber: true }) : null
@@ -90,7 +92,7 @@ function ContasMes({ go }) {
     <Card title="Contas" action={{ label: 'Nova conta', onClick: () => open('conta') }}>
       <Bar p={tot ? pago / tot : 0} />
       {cs.length ? cs.map(c => (
-        <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(r => r.conta === c.k + c.id))} onToggle={c.k === 'a' ? undefined : () => update(s => togglePago(s, c.k, c.id, mes))}>
+        <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(r => r.conta === c.k + c.id))} onToggle={c.k === 'a' ? undefined : () => pagar(c.k, c.id, mes)}>
           {c.k === 'c' && <IconBtn n="users" title="Dividir com alguém" onClick={() => dividir(c)} />}
           {(c.k === 'c' || c.k === 'e') && <IconBtn n="edit" title="Mudar valor" onClick={() => editVal(c)} />}
           {c.k === 'c' && <IconBtn n="x" title="Excluir" onClick={() => del(c.id)} />}
@@ -207,12 +209,14 @@ function CartaoDetalhe({ id, onBack }) {
   const { S, update } = useStore()
   const dlg = useDialog()
   const { open } = useSheet()
+  const pagar = usePagar()
   const c = S.cartoes.find(x => x.id === id)
   const [m, setM] = useState(() => c ? faturaAtual(c, S) : mesAtual())
   if (!c) return <button className="back" onClick={onBack}><Icon n="left" s={18} /> Todos os cartões</button>
 
   const recs = recebiveis(S, m).filter(r => r.conta === 'f' + c.id)
   const itens = itensFatura(S, c.id, m), tot = valorFatura(S, c, m), st = statusFatura(c, m), pago = c.pagos[m] != null
+  const restos = pago ? restosDaFatura(S, c.id, m) : [], parcelou = restos.some(x => x.parcelas > 1 || x.desc.startsWith('Parcelamento'))
   const cats = {}; itens.forEach(x => { const k = x.cat || 'Outros'; cats[k] = (cats[k] || 0) + x.parcela })
   const arr = Object.entries(cats).sort((a, b) => b[1] - a[1]), somaCats = arr.reduce((t, x) => t + x[1], 0)
   const delCompra = async x => {
@@ -235,9 +239,9 @@ function CartaoDetalhe({ id, onBack }) {
         <button className="x" onClick={() => setM(addM(m, 1))} aria-label="Próxima fatura"><Icon n="right" s={20} /></button>
       </div>
       <div className="fat-head">
-        <div><div className="big">{R(tot)}</div><span className={'tag' + (st === 'Fechada' ? ' tag-warn' : '')}>{st}</span>{recs.length > 0 && <small className="nota">{notaReceber(recs)}</small>}</div>
-        {(tot > 0 || pago) && <button className={pago ? 's' : 'b'} onClick={() => update(s => togglePago(s, 'f', c.id, m))}>
-          {pago ? 'Desfazer pagamento' : 'Marcar como paga'}</button>}
+        <div><div className="big">{R(tot)}</div><span className={'tag' + (st === 'Fechada' ? ' tag-warn' : '')}>{restos.length ? (parcelou ? 'Parcelada' : 'Paga em parte') : st}</span>{restos.length > 0 && <small className="mut" style={{ display: 'block', marginTop: 6 }}>pagou {R(tot)} de {R(fatura(S, c.id, m))}</small>}{recs.length > 0 && <small className="nota">{notaReceber(recs)}</small>}</div>
+        {(tot > 0 || pago) && <button className={pago ? 's' : 'b'} onClick={() => pagar('f', c.id, m)}>
+          {pago ? 'Desfazer pagamento' : 'Pagar fatura'}</button>}
       </div>
     </Card>
 

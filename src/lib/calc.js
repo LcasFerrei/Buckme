@@ -7,10 +7,12 @@ export function mesFatura(c, data) {
   const fecha = +data.slice(8) >= c.fech ? addM(data.slice(0, 7), 1) : data.slice(0, 7)
   return c.venc > c.fech ? fecha : addM(fecha, 1)
 }
+/** Primeira fatura da compra. `fat` fixa o mês (saldo e parcelas que vieram de outra fatura). */
+const fatura1 = (c, x) => x.fat || mesFatura(c, x.data)
 export function itensFatura(S, cid, m) {
   const c = S.cartoes.find(x => x.id === cid), out = []
   S.compras.filter(x => x.cartao === cid).forEach(x => {
-    const n = diffM(mesFatura(c, x.data), m)
+    const n = diffM(fatura1(c, x), m)
     if (n >= 0 && n < x.parcelas) out.push({ ...x, n: n + 1, parcela: x.valor / x.parcelas })
   })
   return out
@@ -28,10 +30,29 @@ export const statusFatura = (c, m) => c.pagos[m] != null ? 'Paga' : hoje() >= fe
 export function limiteUsado(S, c) {
   const ab = faturaAtual(c, S); let t = 0
   S.compras.filter(x => x.cartao === c.id).forEach(x => {
-    const m0 = mesFatura(c, x.data)
+    const m0 = fatura1(c, x)
     for (let i = 0; i < x.parcelas; i++) { const m = addM(m0, i); if (m >= ab && c.pagos[m] == null) t += x.valor / x.parcelas }
   })
   return t
+}
+/* pagamento da fatura: pagos[m] = quanto saiu do caixa. Se foi menos que o total, o que faltou vira
+ * compra nas próximas faturas, com deFatura = m (pra sair junto se o pagamento for desfeito). */
+const cent = v => Math.round(v * 100) / 100
+/** Conta do que faltou: { resto, rotativo (vai pra próxima, já com juros), custo (total de juros) }. */
+export function restoFatura(total, { modo, pago, parcelas, parcela, fora, juros }) {
+  if (modo === 'tudo') return { resto: 0, rotativo: 0, custo: 0 }
+  const resto = cent(total - pago), base = modo === 'parte' ? resto : fora || 0, rotativo = cent(base * (1 + (juros || 0) / 100))
+  return { resto, rotativo, custo: cent(rotativo + (modo === 'parcelado' ? parcelas * parcela : 0) - resto) }
+}
+export const restosDaFatura = (S, cid, m) => S.compras.filter(x => x.cartao === cid && x.deFatura === m)
+/** Muta o rascunho. */
+export function pagarFatura(d, cid, m, p) {
+  const c = d.cartoes.find(x => x.id === cid), total = cent(fatura(d, cid, m)), r = restoFatura(total, p), mes = m.slice(5) + '/' + m.slice(0, 4)
+  const add = (desc, valor, parcelas) => d.compras.push({ id: uid(), cartao: cid, desc, valor, cat: 'Outros', parcelas, data: hoje(), fat: addM(m, 1), deFatura: m })
+  c.pagos[m] = p.modo === 'tudo' ? total : p.pago
+  if (p.modo !== 'tudo' && p.juros > 0) c.juros = p.juros
+  if (r.rotativo > 0) add(`Saldo da fatura ${mes}${p.juros > 0 ? ' + juros' : ''}`, r.rotativo, 1)
+  if (p.modo === 'parcelado') add(`Parcelamento da fatura ${mes}`, cent(p.parcelas * p.parcela), p.parcelas)
 }
 export const corCartao = c => { const p = CORES[c.cor] || CORES.roxo; return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3] } }
 export function lerCartao(d, c) {
@@ -57,7 +78,7 @@ export function contasDoMes(S, m) {
   })
   S.cartoes.forEach(c => {
     const pago = c.pagos[m] != null, v = pago ? c.pagos[m] : fatura(S, c.id, m)
-    if (v > 0 || pago) out.push({ k: 'f', id: c.id, desc: 'Fatura ' + c.nome, valor: v, dia: c.venc, info: `Cartão · fecha dia ${c.fech}`, pago })
+    if (v > 0 || pago) out.push({ k: 'f', id: c.id, desc: 'Fatura ' + c.nome, valor: v, dia: c.venc, info: pago && restosDaFatura(S, c.id, m).length ? 'Cartão · paga em parte' : `Cartão · fecha dia ${c.fech}`, pago })
   })
   return out.sort((a, b) => a.dia - b.dia)
 }
@@ -117,7 +138,7 @@ export function abertosReceber(S) {
   const d = { ...S, contas: so(S.contas), compras: so(S.compras), gastos: so(S.gastos) }
   const ms = [cur, ...d.gastos.map(g => g.data.slice(0, 7)),
     ...d.contas.map(c => c.tipo !== 'fixa' ? c.data.slice(0, 7) : [c.inicio, c.div.desde || ''].sort()[1]),
-    ...d.compras.flatMap(x => { const m0 = mesFatura(S.cartoes.find(c => c.id === x.cartao), x.data); return [m0, addM(m0, x.parcelas - 1)] })].sort()
+    ...d.compras.flatMap(x => { const m0 = fatura1(S.cartoes.find(c => c.id === x.cartao), x); return [m0, addM(m0, x.parcelas - 1)] })].sort()
   const out = []
   for (let m = ms[0]; m <= ms[ms.length - 1]; m = addM(m, 1)) out.push(...recebiveis(d, m).filter(r => !r.recebido && (m <= cur || !r.fixa)))
   return out.sort((a, b) => a.data.localeCompare(b.data))
@@ -140,7 +161,10 @@ export function notaReceber(rs) {
 /** Marca/desmarca uma conta, parcela de empréstimo ('e') ou fatura ('f') como paga. Muta o rascunho. */
 export function togglePago(d, k, id, m) {
   const o = d[{ c: 'contas', e: 'emprestimos', f: 'cartoes' }[k]].find(x => x.id === id)
-  if (o.pagos[m] != null) delete o.pagos[m]
+  if (o.pagos[m] != null) {
+    delete o.pagos[m]
+    if (k === 'f') d.compras = d.compras.filter(x => !(x.cartao === id && x.deFatura === m))
+  }
   else o.pagos[m] = k === 'e' ? o.parcela : k === 'f' ? fatura(d, o.id, m) : o.valor
 }
 

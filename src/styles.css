@@ -715,3 +715,6 @@ input[type=checkbox] { padding: 0; border-radius: 5px; flex: none; box-shadow: n
 .pv-meta { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
 .pv-meta .grow { flex: 1; min-width: 0 }
 .pv-meta .grow small { display: block; color: var(--mut); font-size: 12px }
+
+/* ---------- pagamento da fatura ---------- */
+.fat-head { flex-wrap: wrap; gap: 12px }
