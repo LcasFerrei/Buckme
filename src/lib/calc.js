@@ -75,6 +75,15 @@ export function gastosPorCategoria(S, m) {
   l.forEach(c => c.itens.sort((a, b) => b.valor - a.valor))
   return l
 }
+/** Contas do mês juntas pelo nome (as semanas do ônibus viram uma só), da maior pra menor. */
+export function contasPorNome(cs) {
+  const g = {}
+  cs.filter(c => c.valor > 0).forEach(c => {
+    const nome = nomeSerie(c).trim(), x = g[nome] ||= { cat: nome, valor: 0, itens: [] }
+    x.valor += c.valor; x.itens.push(c)
+  })
+  return Object.values(g).sort((a, b) => b.valor - a.valor)
+}
 export const corCartao = c => { const p = CORES[c.cor] || CORES.roxo; return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3] } }
 export function lerCartao(d, c) {
   c.nome = d.nome || c.nome; c.cor = d.cor || 'roxo'

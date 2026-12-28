@@ -6,7 +6,8 @@ const MAX = 7, DEMAIS = '#8f83ad'
 
 /** Fatias a partir das categorias (do maior pro menor): as 7 maiores com cor própria e o resto junto em "Demais". */
 export function fatias(cats) {
-  const pos = c => { const i = CAT_GASTO.indexOf(c); return i < 0 ? CAT_GASTO.length : i }
+  // nome que não é categoria (conta do mês): o próprio nome escolhe a cor, pra ela não mudar de um mês pro outro
+  const pos = c => { const i = CAT_GASTO.indexOf(c); return i < 0 ? CAT_GASTO.length + [...c].reduce((h, l) => (h * 31 + l.charCodeAt()) % 9973, 7) : i }
   const corte = cats.length > MAX + 1 ? MAX : cats.length, livres = [...CORES_GRAFICO], cor = {}
   // cada categoria tem uma cor preferida; se já estiver em uso neste mês, pega a próxima livre
   cats.slice(0, corte).map(c => c.cat).sort((a, b) => pos(a) - pos(b)).forEach(c => {
@@ -25,7 +26,7 @@ export default function Pizza({ fs, total, sel, onSel }) {
   const f = fs.find(x => x.nome === foco) || fs.find(x => x.cats.includes(sel))
   let a = 0
   return (
-    <svg viewBox="0 0 200 200" role="group" aria-label="Gastos por categoria em pizza" className="pizza">
+    <svg viewBox="0 0 200 200" role="group" aria-label="Gráfico de pizza" className="pizza">
       {fs.map(x => {
         const ini = a, fim = a += Math.min(x.valor / total, .9999) * 2 * Math.PI, g = fim - ini > Math.PI ? 1 : 0
         const abre = () => onSel(x.cats.includes(sel) ? sel : x.cats[0])
@@ -36,7 +37,7 @@ export default function Pizza({ fs, total, sel, onSel }) {
           onMouseEnter={() => setFoco(x.nome)} onMouseLeave={() => setFoco(null)} />
       })}
       <g textAnchor="middle" pointerEvents="none">
-        <text x="100" y="88" fill="#b3a3d6" fontSize="10">{f ? f.nome : 'Total'}</text>
+        <text x="100" y="88" fill="#b3a3d6" fontSize="10">{!f ? 'Total' : f.nome.length > 19 ? f.nome.slice(0, 18) + '…' : f.nome}</text>
         <text x="100" y="107" fill="#f7f2ff" fontSize="17" fontWeight="700">{R(f ? f.valor : total)}</text>
         {f && <text x="100" y="122" fill="#b3a3d6" fontSize="10">{Math.round(f.valor / total * 100)}%</text>}
       </g>

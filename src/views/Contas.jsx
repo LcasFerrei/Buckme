@@ -8,9 +8,10 @@ import CreditCard from '../components/CreditCard'
 import { usePagar } from '../components/usePagar'
 import FaturaChart from '../components/FaturaChart'
 import UsoCartoes from '../components/UsoCartoes'
+import GraficoCategorias from '../components/GraficoCategorias'
 import { AddTile, Bar, Card, ContaRow, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import {
-  anteciparConta, caixaHoje, contaPaga, contasDoMes, descontoAntec, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
+  anteciparConta, caixaHoje, contaPaga, contasDoMes, contasPorNome, descontoAntec, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
   notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, restosDaFatura, statusFatura, valorFatura,
 } from '../lib/calc'
 import { addM, br, dBR, diaMes, diaSemana, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
@@ -76,7 +77,7 @@ function ContasMes({ go }) {
 
   return <>
     <MonthNav mes={mes} setMes={setMes} />
-    <div className="split-view">
+    <div className="split-view contas-mes">
     <div className="col-side">
     <div className="grid2" style={{ marginTop: 0 }}>
       <Mini label="Total do mês">{R(tot)}</Mini>
@@ -96,6 +97,10 @@ function ContasMes({ go }) {
       <span className="grow"><b>Dica: como fechar as contas</b><small>quanto pagar de cada uma em {nomeMes(mesDica).split(' ')[0].toLowerCase()} com o dinheiro que tem</small></span>
       <Icon n="right" s={18} />
     </button>}
+    {cs.length > 0 && <GraficoCategorias key={mes} className="gcat-col" titulo={`Contas de ${nomeMes(mes).split(' ')[0].toLowerCase()}`} nota="o que pesa mais no mês, com faturas e empréstimos" cats={contasPorNome(cs)}
+      item={c => <div className="row" key={c.k + c.id}>
+        <div className="grow"><div>{c.pago ? 'Paga' : 'Falta pagar'}</div><small>dia {c.dia} · {c.info}</small></div><b className={c.pago ? 'mut' : ''}>{R(c.valor)}</b>
+      </div>} />}
     </div>
     <div className="col-main">
     <Card title="Contas" action={{ label: 'Nova conta', onClick: () => open('conta') }}>
