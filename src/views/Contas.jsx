@@ -13,7 +13,7 @@ import {
   anteciparConta, caixaHoje, contaPaga, contasDoMes, descontoAntec, desfazerAntecipacao, fatura, faturaAtual, fechamentoDe, fimEmp, itensFatura,
   notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, restosDaFatura, statusFatura, valorFatura,
 } from '../lib/calc'
-import { addM, br, dBR, diaMes, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
+import { addM, br, dBR, diaMes, diaSemana, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
 
 export default function Contas({ go, route }) {
   const [aba, setAba] = useState(route.seg || 'mes')
@@ -169,7 +169,7 @@ function Futuras() {
         <div className="card-head">
           <div style={{ minWidth: 0 }}><h2 style={{ margin: 0 }}>{g.nome}</h2><span className="tag">{g.cat}</span></div>
           <div style={{ display: 'flex', gap: 2 }}>
-            <IconBtn n="edit" title="Editar nome/categoria" onClick={() => open('serie', { ids: g.itens.map(i => i.id), nome: g.nome, cat: g.cat })} />
+            <IconBtn n="edit" title="Editar nome/categoria" onClick={() => open('serie', { ids: g.itens.map(i => i.id), nome: g.nome, cat: g.cat, ...(g.itens[0].semanal && { valor: g.abertas[0]?.valor }) })} />
             <IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'contas', ids: g.itens.map(i => i.id), desc: g.nome, valor: Math.min(...g.itens.map(i => i.valor)), div: g.itens[0].div })} />
             <IconBtn n="trash" title="Excluir tudo" onClick={() => delSerie(g)} />
             {g.itens.length > 1 && <button className={'x seta' + (abertos[g.itens[0].id] ? ' aberta' : '')} onClick={() => alternar(g.itens[0].id)}
@@ -186,7 +186,7 @@ function Futuras() {
           return <div className={'row' + (pago ? ' done' : '')} key={c.id}>
             <span className={'chk' + (pago ? ' on' : '')} aria-hidden="true">{pago && <Icon n="check" s={14} />}</span>
             <div className="grow">
-              <div>{parc ? `Parcela ${parc}` : dBR(c.data)}</div>
+              <div>{c.semanal ? `${diaSemana(c.data)}, ${dBR(c.data).slice(0, 5)}` : parc ? `Parcela ${parc}` : dBR(c.data)}</div>
               <small>{c.vencOriginal ? `Antecipada em ${dBR(c.data)} · vencia ${dBR(c.vencOriginal)}` : pago ? `Paga · ${dBR(c.data)}` : `Vence ${dBR(c.data)}`}</small>
             </div>
             <b className={pago ? 'mut' : ''}>{R(c.valor)}</b>
@@ -197,7 +197,7 @@ function Futuras() {
           </div>
         })}
         {g.itens.length > visiveis(g).length && !abertos[g.itens[0].id] &&
-          <button className="ocultas" onClick={() => alternar(g.itens[0].id)}>+ {g.itens.length - visiveis(g).length} parcela(s) ocultas</button>}
+          <button className="ocultas" onClick={() => alternar(g.itens[0].id)}>+ {g.itens.length - visiveis(g).length} {g.itens[0].semanal ? 'semana(s)' : 'parcela(s)'} ocultas</button>}
       </Card>
     ))}
     </div>

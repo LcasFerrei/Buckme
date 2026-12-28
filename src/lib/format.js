@@ -7,6 +7,8 @@ export const addM = (m, n) => {
   mm += n - 1; y += Math.floor(mm / 12); mm = ((mm % 12) + 12) % 12
   return `${y}-${pad(mm + 1)}`
 }
+export const addDias = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+export const diaSemana = d => ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(d + 'T00:00:00Z').getUTCDay()]
 export const diffM = (a, b) => {
   const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number)
   return (by - ay) * 12 + bm - am

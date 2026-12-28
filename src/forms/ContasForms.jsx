@@ -1,17 +1,23 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { anteciparEmp, escolherAntec, fimEmp, minTotalEmp, parcelasAbertas } from '../lib/calc'
+import { anteciparEmp, contasSemanais, escolherAntec, fimEmp, minTotalEmp, parcelasAbertas } from '../lib/calc'
 import { CAT_CONTA } from '../lib/constants'
-import { addM, br, diaMes, formData, hoje, mesAtual, mesCurto, num, R, uid } from '../lib/format'
+import { addDias, addM, br, dBR, diaMes, diaSemana, formData, hoje, mesAtual, mesCurto, num, R, uid } from '../lib/format'
 import Divisao, { lerDivisao } from './Divisao'
 
 export function ContaForm({ close }) {
   const { update, toast } = useStore()
   const [valor, setValor] = useState(''), [dv, setDv] = useState(null)
+  const [tipo, setTipo] = useState('fixa'), [venc, setVenc] = useState(hoje), [semanas, setSemanas] = useState('52')
+  const n = Math.min(260, Math.max(1, parseInt(semanas) || 1)), semanal = tipo === 'semanal' && !!venc
   const salvar = e => {
     const d = formData(e), { div, erro } = lerDivisao(dv, num(d.valor))
     if (erro) return toast(erro)
     const c = { id: uid(), desc: d.desc, valor: num(d.valor), tipo: d.tipo, cat: d.cat, pagos: {}, ...(div && { div }) }
+    if (d.tipo === 'semanal') {
+      update(s => { s.contas.push(...contasSemanais(c, d.venc, n)) })
+      toast(`${n} semana(s) lançada(s), toda ${diaSemana(d.venc)}`); return close()
+    }
     if (d.tipo === 'fixa') { c.dia = +d.venc.slice(8); c.inicio = d.venc.slice(0, 7) } else c.data = d.venc
     update(s => { s.contas.push(c) }); toast('Conta adicionada'); close()
   }
@@ -19,12 +25,13 @@ export function ContaForm({ close }) {
     <form className="f" onSubmit={salvar}>
       <label className="full">Descrição<input name="desc" placeholder="aluguel, internet, celular…" required autoFocus /></label>
       <label>Valor<input name="valor" inputMode="decimal" placeholder="0,00" required value={valor} onChange={e => setValor(e.target.value)} /></label>
-      <label>Vencimento<input type="date" name="venc" defaultValue={hoje()} required /></label>
-      <label>Repete?<select name="tipo"><option value="fixa">Todo mês</option><option value="unica">Só uma vez</option></select></label>
-      <label>Categoria<select name="cat">{CAT_CONTA.map(c => <option key={c}>{c}</option>)}</select></label>
+      <label>{semanal ? 'Primeira vez' : 'Vencimento'}<input type="date" name="venc" value={venc} onChange={e => setVenc(e.target.value)} required /></label>
+      <label>Repete?<select name="tipo" value={tipo} onChange={e => setTipo(e.target.value)}><option value="fixa">Todo mês</option><option value="semanal">Toda semana</option><option value="unica">Só uma vez</option></select></label>
+      {semanal && <label>Por quantas semanas?<input name="semanas" type="number" min="1" max="260" value={semanas} onChange={e => setSemanas(e.target.value)} required /></label>}
+      <label className={semanal ? 'full' : ''}>Categoria<select name="cat">{CAT_CONTA.map(c => <option key={c}>{c}</option>)}</select></label>
       <Divisao value={dv} onChange={setDv} total={num(valor)} />
       <button className="b full">Adicionar conta</button>
-      <small className="mut full">Conta que muda de valor (luz, água)? Cadastre como fixa e ajuste no lápis a cada mês.</small>
+      <small className="mut full">{semanal ? `Toda ${diaSemana(venc)}, até ${dBR(addDias(venc, (n - 1) * 7))}. Aparece no mês e em Futuras.` : 'Conta que muda de valor (luz, água)? Cadastre como fixa e ajuste no lápis a cada mês.'}</small>
     </form>
   )
 }
@@ -72,7 +79,7 @@ export function FuturaForm({ c, close }) {
 const contaPagaRasc = x => x.pagos[x.data.slice(0, 7)] != null
 
 /** Renomeia / troca a categoria de todas as parcelas de uma série. */
-export function SerieForm({ ids, nome, cat, close }) {
+export function SerieForm({ ids, nome, cat, valor, close }) {
   const { update, toast } = useStore()
   const salvar = e => {
     const d = formData(e), grupo = uid()
@@ -80,6 +87,7 @@ export function SerieForm({ ids, nome, cat, close }) {
       s.contas.filter(x => ids.includes(x.id)).forEach(x => {
         const sufixo = x.desc.slice(x.desc.replace(/\s*\(\d+\/\d+\)$/, '').length)
         x.desc = d.nome + sufixo; x.cat = d.cat; x.grupo ||= grupo
+        if (valor && num(d.valor) && !contaPagaRasc(x)) x.valor = num(d.valor)
       })
     })
     toast('Série atualizada'); close()
@@ -88,8 +96,9 @@ export function SerieForm({ ids, nome, cat, close }) {
     <form className="f" onSubmit={salvar}>
       <label className="full">Nome<input name="nome" defaultValue={nome} required autoFocus /></label>
       <label className="full">Categoria<select name="cat" defaultValue={cat}>{CAT_CONTA.map(k => <option key={k}>{k}</option>)}</select></label>
+      {valor && <label className="full">Valor das que faltam pagar<input name="valor" inputMode="decimal" defaultValue={br(valor)} required /></label>}
       <button className="b full">Salvar</button>
-      <small className="mut full">Vale para todas as {ids.length} parcelas. Pra mudar valor ou data de uma parcela, use o lápis dela.</small>
+      <small className="mut full">{valor ? `Vale para todas as ${ids.length} semanas. O que já foi pago não muda de valor.` : `Vale para todas as ${ids.length} parcelas. Pra mudar valor ou data de uma parcela, use o lápis dela.`}</small>
     </form>
   )
 }

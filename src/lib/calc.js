@@ -1,4 +1,4 @@
-import { addM, dBR, diffM, diaMes, hoje, mesAtual, num, soma, uid } from './format'
+import { addDias, addM, dBR, diffM, diaMes, hoje, mesAtual, num, soma, uid } from './format'
 import { CORES } from './constants'
 
 /* ---------- cartão de crédito ---------- */
@@ -90,7 +90,7 @@ export function contasDoMes(S, m) {
   S.contas.forEach(c => {
     const pago = c.pagos[m] != null, valor = pago ? c.pagos[m] : c.valor
     if (c.tipo === 'fixa') { if (c.inicio <= m) out.push({ k: 'c', id: c.id, desc: c.desc, valor, dia: c.dia, info: c.cat + ' · fixa', pago }) }
-    else if (c.data.slice(0, 7) === m) out.push({ k: 'c', id: c.id, desc: c.desc, valor, dia: +c.data.slice(8), info: c.vencOriginal ? `${c.cat} · antecipada (vencia ${dBR(c.vencOriginal)})` : c.cat, pago })
+    else if (c.data.slice(0, 7) === m) out.push({ k: 'c', id: c.id, desc: c.desc, valor, dia: +c.data.slice(8), info: c.vencOriginal ? `${c.cat} · antecipada (vencia ${dBR(c.vencOriginal)})` : c.cat + (c.semanal ? ' · toda semana' : ''), pago })
   })
   S.emprestimos.forEach(e => {
     const n = diffM(e.inicio, m), p = e.pagasAntes + n + 1
@@ -199,6 +199,12 @@ export const nomeSerie = c => c.desc.replace(/\s*\(\d+\/\d+\)$/, '')
 export const parcelaSerie = c => (c.desc.match(/\((\d+\/\d+)\)$/) || [])[1] || ''
 const chaveSerie = c => c.grupo || nomeSerie(c) + '|' + c.cat
 export const contaPaga = c => c.pagos[c.data.slice(0, 7)] != null
+
+/** Conta que repete toda semana, no mesmo dia: uma conta avulsa por semana, todas no mesmo grupo. */
+export const contasSemanais = (c, inicio, n) => {
+  const grupo = uid()
+  return Array.from({ length: n }, (_, i) => ({ ...structuredClone(c), id: uid(), grupo, tipo: 'unica', semanal: true, data: addDias(inicio, i * 7), pagos: {} }))
+}
 
 /** Séries de contas avulsas que ainda têm alguma parcela futura em aberto. `antes`: parcelas pagas antes de lançar no app. */
 export function seriesFuturas(S) {
