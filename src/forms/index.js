@@ -1,0 +1,25 @@
+import QuickMenu from './QuickMenu'
+import { EntradaForm, GastoForm } from './Lancamentos'
+import { ContaForm, EmprestimoForm, FuturaForm, SerieForm } from './ContasForms'
+import { CartaoForm, CompraForm } from './CartaoForms'
+import UberForm from './UberForm'
+import { IdeiaForm, ProjetoForm } from './MetasForms'
+import { KmForm, MotoItemForm } from './MotoForms'
+
+/** Todos os painéis que o botão "+" e os atalhos podem abrir. */
+export const FORMS = {
+  menu: { title: 'O que você quer lançar?', C: QuickMenu },
+  entrada: { title: 'Nova entrada', C: EntradaForm },
+  gasto: { title: 'Novo gasto', C: GastoForm },
+  conta: { title: 'Nova conta', C: ContaForm },
+  futura: { title: p => (p.c ? 'Editar conta' : 'Conta futura'), C: FuturaForm },
+  serie: { title: 'Editar série', C: SerieForm },
+  emprestimo: { title: 'Novo empréstimo', C: EmprestimoForm },
+  cartao: { title: p => (p.c ? 'Editar cartão' : 'Novo cartão'), C: CartaoForm },
+  compra: { title: 'Compra no cartão', C: CompraForm },
+  uber: { title: 'Semana do Uber', C: UberForm },
+  projeto: { title: 'Novo projeto', C: ProjetoForm },
+  ideia: { title: 'Nova ideia', C: IdeiaForm },
+  km: { title: 'Atualizar km da moto', C: KmForm },
+  motoItem: { title: 'Novo item de manutenção', C: MotoItemForm },
+}

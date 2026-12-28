@@ -1,0 +1,17 @@
+export const CAT_GASTO = ['Alimentação', 'Mercado', 'Transporte', 'Moto', 'Lazer', 'Casa', 'Saúde', 'Compras', 'Outros']
+export const CAT_CONTA = ['Moradia', 'Luz/Água/Internet', 'Celular', 'Cartão de crédito', 'Assinaturas', 'Estudos', 'Seguro', 'Impostos', 'Outros']
+export const TIPO_ENT = { salario: 'Salário', extra: 'Extra (bico/freela/venda)', outro: 'Outro', uber: 'Uber' }
+
+/** Cores dos cartões: [nome, cor inicial, cor final, texto escuro?] */
+export const CORES = {
+  roxo: ['Roxo', '#9b2bf0', '#4f0896'],
+  ultra: ['Ultravioleta', '#33155a', '#0b0613'],
+  croma: ['Cromado', '#f1f3f6', '#8a9099', 1],
+  grafite: ['Grafite', '#45464c', '#101114'],
+  vermelho: ['Vermelho', '#ef1c24', '#7d0006'],
+  preto: ['Preto', '#2a2a2a', '#030303'],
+  laranja: ['Laranja', '#ff8a1f', '#b93c06'],
+  azul: ['Azul', '#2f6bff', '#0a2363'],
+  verde: ['Verde', '#18a957', '#063f22'],
+  dourado: ['Dourado', '#f4d684', '#9c7624', 1],
+}

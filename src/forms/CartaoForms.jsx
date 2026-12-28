@@ -1,0 +1,54 @@
+import { useStore } from '../store'
+import Icon from '../components/Icon'
+import { useDialog } from '../components/Dialog'
+import { CardFields } from '../components/CreditCard'
+import { lerCartao, mesFatura } from '../lib/calc'
+import { CAT_GASTO } from '../lib/constants'
+import { formData, hoje, nomeMes, num, uid } from '../lib/format'
+
+/** Novo cartão ou edição (quando recebe `c`). */
+export function CartaoForm({ c, onDeleted, close }) {
+  const { update, toast } = useStore()
+  const dlg = useDialog()
+  const salvar = e => {
+    const d = formData(e)
+    if (c) { update(s => { lerCartao(d, s.cartoes.find(x => x.id === c.id)) }); toast('Cartão atualizado') }
+    else { update(s => { s.cartoes.push(lerCartao(d, { id: uid(), pagos: {} })) }); toast('Cartão adicionado') }
+    close()
+  }
+  const excluir = async () => {
+    if (!await dlg.confirmar({ titulo: 'Excluir cartão?', texto: `O cartão ${c.nome} e todas as compras dele serão apagados.`, ok: 'Excluir', perigo: true, icone: 'trash' })) return
+    update(s => { s.cartoes = s.cartoes.filter(x => x.id !== c.id); s.compras = s.compras.filter(x => x.cartao !== c.id) })
+    close(); onDeleted?.()
+  }
+  return (
+    <form className="f" onSubmit={salvar}>
+      <CardFields c={c} />
+      <button className="b full">{c ? 'Salvar' : 'Adicionar cartão'}</button>
+      {c ? <button type="button" className="s full danger" onClick={excluir}><Icon n="trash" s={15} /> Excluir cartão</button>
+        : <small className="mut full">Não sabe o dia que fecha? Deixe em branco que eu considero 7 dias antes do vencimento.</small>}
+    </form>
+  )
+}
+
+export function CompraForm({ cartaoId, close }) {
+  const { S, update, toast } = useStore()
+  const salvar = e => {
+    const d = formData(e), v = num(d.valor)
+    if (!v) return toast('Informe o valor')
+    const c = S.cartoes.find(x => x.id === (cartaoId || d.cartao)), data = d.data || hoje()
+    update(s => { s.compras.push({ id: uid(), cartao: c.id, desc: d.desc, valor: v, cat: d.cat || 'Outros', parcelas: Math.max(1, parseInt(d.parcelas) || 1), data }) })
+    toast('Cai na fatura de ' + nomeMes(mesFatura(c, data))); close()
+  }
+  return (
+    <form className="f" onSubmit={salvar}>
+      {!cartaoId && <label className="full">Cartão<select name="cartao">{S.cartoes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+      <label className="full">Valor total<input name="valor" inputMode="decimal" placeholder="0,00" className="money" required autoFocus /></label>
+      <label className="full">Descrição<input name="desc" placeholder="tênis, peça da moto…" required /></label>
+      <label>Parcelas<input name="parcelas" type="number" min="1" max="24" defaultValue="1" /></label>
+      <label>Categoria<select name="cat">{CAT_GASTO.map(k => <option key={k}>{k}</option>)}</select></label>
+      <label className="full">Data da compra<input type="date" name="data" defaultValue={hoje()} /></label>
+      <button className="b full">Lançar compra</button>
+    </form>
+  )
+}
