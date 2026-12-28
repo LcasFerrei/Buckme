@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { Bar, Card, ContaRow, Empty, Mini, MonthNav } from '../components/ui'
-import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, saldoCx, togglePago, valorFatura } from '../lib/calc'
-import { dBR, diaMes, mesAtual, pad, R, uid } from '../lib/format'
+import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, salarioDe, saldoCx, togglePago, valorFatura } from '../lib/calc'
+import { dBR, diaMes, mesAtual, R, uid } from '../lib/format'
 
 export default function Inicio({ go }) {
   const { S, update, toast } = useStore()
@@ -14,8 +14,7 @@ export default function Inicio({ go }) {
   const alertas = S.moto.km ? S.moto.itens.filter(i => i.ultimo + i.intervalo - S.moto.km < 500) : []
 
   const lancarSalario = () => {
-    const [y, m] = mes.split('-'), dia = Math.min(S.config.diaSalario, new Date(+y, +m, 0).getDate())
-    update(s => { s.entradas.push({ id: uid(), tipo: 'salario', desc: 'Salário', valor: S.config.salario, data: `${mes}-${pad(dia)}` }) })
+    update(s => { s.entradas.push({ id: uid(), tipo: 'salario', desc: 'Salário', valor: S.config.salario, data: salarioDe(S, mes).data, mes }) })
     toast('Salário lançado')
   }
 

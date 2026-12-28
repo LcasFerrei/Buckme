@@ -1,31 +1,55 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
+import { useDialog } from '../components/Dialog'
 import { Card, Empty } from '../components/ui'
-import { mediaGastos, mediasUber, previsaoUber, resumo, ritmoCx, somaDias } from '../lib/calc'
-import { addM, br, dBR, mesAtual, nomeMes, num, R } from '../lib/format'
+import { caixaHoje, mediaGastos, mediasUber, metasSemana, previsaoUber, ritmoCx, salarioDe } from '../lib/calc'
+import { addM, br, dBR, diaMes, hoje, mesAtual, nomeMes, num, R } from '../lib/format'
 
 const dm = d => dBR(d).slice(0, 5)
 const sem = n => `${n} semana${n === 1 ? '' : 's'}`
+const mesNome = m => nomeMes(m).split(' ')[0].toLowerCase()
 
-export default function UberPrevisao() {
-  const { S } = useStore()
-  const cur = mesAtual()
-  const [alvo, setAlvo] = useState(() => addM(cur, 1))
-  const [caixaTxt, setCaixaTxt] = useState(() => br(Math.max(0, Math.round(resumo(S, cur).saldo * 100) / 100).toFixed(2)))
+/** Quanto fazer no Uber por semana pra quitar as contas e guardar pras metas. O Uber paga toda segunda. */
+export default function UberPrevisao({ go, mes }) {
+  const { S, update } = useStore()
+  const dlg = useDialog()
+  const cur = mesAtual(), h = hoje()
+  const [alvo, setAlvo] = useState(() => mes || addM(cur, 1))
+  const [caixaTxt, setCaixaTxt] = useState(() => br(Math.max(0, caixaHoje(S)).toFixed(2)))
   const media = mediaGastos(S)
   const [comGastos, setComGastos] = useState(false)
   const [gastosTxt, setGastosTxt] = useState(() => media ? br(Math.round(media)) : '')
+  const [contarReceber, setContarReceber] = useState(true)
+  const [salarioCaiu, setSalarioCaiu] = useState({})
+
+  // próximo salário que entra na conta até o mês escolhido
+  let prox = null
+  for (let m = cur; m <= alvo && !prox; m = addM(m, 1)) { const s = salarioDe(S, m); if (s.data >= h) prox = s }
+  const caiu = prox && (salarioCaiu[prox.m] ?? prox.lancado)
 
   const caixa = num(caixaTxt), gastosMes = comGastos ? num(gastosTxt) : 0
-  const [contarReceber, setContarReceber] = useState(true)
-  const p = previsaoUber(S, alvo, { caixa, gastosMes, contarReceber })
-  const pctCaixa = S.caixinhas.find(c => c.tipo === 'caixa')?.pct || 0
+  const p = previsaoUber(S, alvo, { caixa, gastosMes, contarReceber, salarioCaiu })
   const mu = mediasUber(S), ritmo = ritmoCx(S, 'caixa')
-  const lucroDe = v => pctCaixa ? v / (pctCaixa / 100) : v
-  const brutoDe = v => mu.pctGastos != null && mu.pctGastos < 1 ? lucroDe(v) / (1 - mu.pctGastos) : null
-  const agora = p.porSemana, livreDesde = p.fases.find(f => f.valor === 0)
-  const nada = !p.urgente && !p.totalUber
+  const metas = metasSemana(S), pMetas = metas.reduce((t, x) => t + x.porSemana, 0)
+  const agora = p.porSemana, total = agora + pMetas, s1 = p.semanas[0]
+  const bruto = mu.pctGastos != null && mu.pctGastos < 1 ? total / (1 - mu.pctGastos) : null
+
+  const editarSalario = async () => {
+    const r = await dlg.form({
+      titulo: 'Seu salário', texto: 'Valor líquido, o que cai na conta.', campos: [
+        { name: 'valor', label: 'Quanto cai', valor: br(S.config.salario), tipo: 'money', placeholder: '0,00', meia: true },
+        { name: 'dia', label: 'Dia que cai', valor: S.config.diaSalario, tipo: 'km', meia: true }],
+    })
+    if (r) update(s => { s.config.salario = num(r.valor); s.config.diaSalario = Math.min(31, Math.max(1, parseInt(r.dia) || 5)) })
+  }
+  const definirPrazo = async x => {
+    const v = await dlg.escolher({
+      titulo: `${x.c.nome}: até quando?`, texto: `Faltam ${R(x.falta)}`,
+      opcoes: [6, 9, 12, 18, 24].map(n => { const data = diaMes(addM(cur, n), +h.slice(8)); return { v: data, label: `Em ${n} meses (${nomeMes(data.slice(0, 7)).toLowerCase()})`, desc: `cerca de ${R(x.falta / (n * 52 / 12))} por semana` } }),
+    })
+    if (v) update(s => { s.caixinhas.find(c => c.id === x.c.id).data = v })
+  }
 
   return <>
     <div className="pv-nav">
@@ -37,41 +61,36 @@ export default function UberPrevisao() {
     <div className="split-view">
       <div className="col-side">
         <div className="hero pv-hero">
-          {nada ? <>
-            <small>Até {dBR(p.fim)}</small>
-            <div className="hv">Tudo coberto</div>
-            <p className="pv-sub">O que você tem hoje mais o salário pagam todas as contas. Sobra {R(p.sobraFim)} — o Uber pode ir todo pras metas.</p>
-          </> : <>
-            <small>{p.fases.length > 1 && agora ? `Nas próximas ${sem(p.fases[0].ate)}, coloque nas contas` : 'Coloque nas contas, por semana'}</small>
-            <div className="hv">{R(agora)}<span>/semana</span></div>
-            {agora > 0 && <div className="hrow plain">
-              <div><small>Lucro no Uber</small><b>{R(lucroDe(agora))}</b><em>{pctCaixa && pctCaixa !== 100 ? `${pctCaixa}% vai pras contas` : 'tudo pras contas'}</em></div>
-              <div><small>Bruto no app</small><b>{brutoDe(agora) != null ? `≈ ${R(brutoDe(agora))}` : '–'}</b><em>{mu.pctGastos != null ? `gasolina e gastos ≈ ${Math.round(mu.pctGastos * 100)}%` : 'lance semanas pra estimar'}</em></div>
-            </div>}
-            {agora > 0 && mu.porHora > 0 && <p className="pv-sub">≈ {Math.ceil(lucroDe(agora) / mu.porHora)} h online por semana no seu ritmo ({R(mu.porHora)}/h)</p>}
-          </>}
+          <small>{s1 ? `Meta desta semana · cai segunda, ${dm(s1.cai)}` : `Nenhuma segunda até ${dm(p.fim)}`}</small>
+          <div className="hv">{R(s1 ? total : 0)}</div>
+          <div className="hrow plain">
+            <div><small>Pras contas</small><b>{R(agora)}</b><em>{agora ? `quitar até ${mesNome(alvo)}` : 'contas cobertas'}</em></div>
+            <div><small>Pras metas</small><b>{R(pMetas)}</b><em>{pMetas ? metas.filter(x => x.porSemana).map(x => x.c.nome).join(', ') : 'defina o prazo abaixo'}</em></div>
+          </div>
+          <p className="pv-sub">É o lucro, já sem gasolina e gastos.{bruto > 0 && ` No app, cerca de ${R(bruto)} bruto.`}{mu.porHora > 0 && total > 0 && ` São umas ${Math.ceil(total / mu.porHora)} h no seu ritmo.`}{pMetas > 0 && agora > 0 && ' Se não der tudo, faça primeiro o das contas.'}</p>
         </div>
 
         {p.urgente > 0 && <div className="pv-alert perigo">
           <Icon n="alert" s={18} />
-          <div><b>Precisa de {R(p.urgente)} agora</b><span>Tem conta vencida ou vencendo antes de fechar a 1ª semana, e o que você tem hoje não cobre.</span></div>
+          <div><b>Faltam {R(p.urgente)} antes de {s1 ? `segunda, ${dm(s1.cai)}` : dm(p.fim)}</b><span>Vence antes do próximo pagamento do Uber, e o que você tem não cobre: {p.antes.map(e => `${e.desc} (${dm(e.venc)})`).join(', ') || 'gastos do dia a dia'}.</span></div>
         </div>}
 
-        {!nada && agora > 0 && <div className={'pv-alert ' + (ritmo >= agora ? 'ok' : ritmo > 0 ? 'warn' : '')}>
+        {agora > 0 && ritmo > 0 && <div className={'pv-alert ' + (ritmo >= agora ? 'ok' : 'warn')}>
           <Icon n={ritmo >= agora ? 'check' : 'gauge'} s={18} />
-          {ritmo > 0
-            ? <div><b>{ritmo >= agora ? 'No seu ritmo dá' : `Faltam ${R(agora - ritmo)} por semana`}</b><span>Nas últimas semanas foram {R(ritmo)}/semana pras contas.</span></div>
-            : <div><b>Sem histórico do Uber</b><span>Lance as semanas pra comparar com o seu ritmo.</span></div>}
+          <div><b>{ritmo >= agora ? 'No seu ritmo dá' : `Faltam ${R(agora - ritmo)} por semana`}</b><span>Nas últimas semanas foram {R(ritmo)}/semana pras contas.</span></div>
         </div>}
 
         <Card title="De onde vem o dinheiro" icon="wallet">
-          <label className="pv-in"><span>Você tem hoje pras contas<small>saldo do mês no app — ajuste pro valor real da conta</small></span>
+          <label className="pv-in"><span>Você tem hoje pras contas<small>calculado pelo app; ajuste pro valor real da conta</small></span>
             <span className="uf-in"><i>R$</i><input inputMode="decimal" value={caixaTxt} onChange={e => setCaixaTxt(e.target.value)} /></span></label>
+          <div className="pv-in"><span>Salário{prox && ` de ${dm(prox.data)}`}<small>{S.config.salario ? `cai dia ${S.config.diaSalario}` : 'ainda não informado, então não entra na conta'}</small></span>
+            <button className="s sm" onClick={editarSalario}>{S.config.salario ? R(S.config.salario) : 'Informar'}</button></div>
+          {S.config.salario > 0 && prox && <label className="pv-chk"><input type="checkbox" checked={!!caiu} onChange={e => setSalarioCaiu({ ...salarioCaiu, [prox.m]: e.target.checked })} />
+            <span>O salário de {dm(prox.data)} já está no valor de hoje<small>marque se já recebeu ou já lançou, pra não contar duas vezes</small></span></label>}
           <label className="pv-chk"><input type="checkbox" checked={comGastos} onChange={e => setComGastos(e.target.checked)} />
             <span>Incluir gastos do dia a dia<small>{media ? `média dos últimos meses: ${R(media)}/mês` : 'mercado, lanche, transporte…'}</small></span></label>
           {comGastos && <label className="pv-in"><span>Gastos por mês</span>
             <span className="uf-in"><i>R$</i><input inputMode="decimal" value={gastosTxt} onChange={e => setGastosTxt(e.target.value)} placeholder="0,00" /></span></label>}
-
           {p.aReceber > 0 && <label className="pv-chk"><input type="checkbox" checked={contarReceber} onChange={e => setContarReceber(e.target.checked)} />
             <span>Contar com o que vão te pagar<small>{R(p.aReceber)} das contas divididas. O que já venceu e não pagaram não entra.</small></span></label>}
 
@@ -81,43 +100,49 @@ export default function UberPrevisao() {
             <div><span>Você tem hoje</span><b>+ {R(caixa)}</b></div>
             {p.salarios.map(s => <div key={s.mes}><span>Salário {dm(s.venc)}</span><b>+ {R(s.valor)}</b></div>)}
             {contarReceber && p.aReceber > 0 && <div><span>Vão te pagar</span><b>+ {R(p.aReceber)}</b></div>}
-            {!S.config.salario && <div className="mut"><span>Salário não configurado — coloque em Ajustes</span></div>}
-            {p.urgente > 0 && <div><span>Conseguir agora</span><b>+ {R(p.urgente)}</b></div>}
-            <div><span>Uber ({sem(p.K)})</span><b>+ {R(p.totalUber)}</b></div>
-            <div className="tot"><span>Sobra em {dm(p.fim)}</span><b className={p.sobraFim >= 0 ? 'pos' : 'neg'}>{R(p.sobraFim)}</b></div>
+            {p.urgente > 0 && <div><span>Conseguir antes de {s1 ? dm(s1.cai) : dm(p.fim)}</span><b>+ {R(p.urgente)}</b></div>}
+            <div><span>Uber pras contas ({sem(p.K)})</span><b>+ {R(p.totalUber)}</b></div>
+            <div className="tot"><span>Sobra em {dm(p.fim)}</span><b className={p.sobraFim >= -0.005 ? 'pos' : 'neg'}>{R(Math.abs(p.sobraFim) < 0.005 ? 0 : p.sobraFim)}</b></div>
           </div>
         </Card>
       </div>
 
       <div className="col-main">
-        {p.fases.length > 0 && !nada && <Card title="Plano" icon="target">
-          <div className="pv-fases">
-            {p.fases.map((f, i) => (
-              <div className={'pv-fase' + (f.valor ? '' : ' livre')} key={i}>
-                <small>{f.de === f.ate ? `Semana ${f.de}` : `Semanas ${f.de} a ${f.ate}`}</small>
-                <b>{f.valor ? `${R(f.valor)}/sem` : 'Livre'}</b>
-                <span>{f.valor ? (f.aperto === p.fim ? `até o fim do mês` : `pra pagar até ${dm(f.aperto)}`) : 'pode ir pras metas'}</span>
-              </div>
-            ))}
-          </div>
-          {livreDesde && p.fases.length > 1 && <small className="mut pv-nota">Depois da semana {livreDesde.de - 1} as contas de {nomeMes(alvo).split(' ')[0].toLowerCase()} já estão garantidas.</small>}
-        </Card>}
-
-        <Card title="Semana a semana" icon="calendar">
+        <Card title="Veja a meta na Uber" icon="target">
+          {p.antes.length > 0 && <div className={'pv-sem' + (p.urgente ? '' : ' livre')}>
+            <div className="pv-sn"><Icon n={p.urgente ? 'alert' : 'check'} s={15} /></div>
+            <div className="grow"><div>Antes do próximo pagamento</div>
+              <small className="pv-paga">{p.antes.map(e => `${e.desc} ${R(e.valor)} (${dm(e.venc)})`).join(' · ')}</small></div>
+            <div className="pv-sv"><b>{p.urgente ? R(p.urgente) : 'coberto'}</b>{p.urgente > 0 && <small>faltando</small>}</div>
+          </div>}
           {p.semanas.length ? p.semanas.map(w => (
             <div className={'pv-sem' + (w.valor ? '' : ' livre')} key={w.n}>
               <div className="pv-sn"><b>{w.n}</b></div>
               <div className="grow">
-                <div>{dm(w.n === 1 ? w.ini : somaDias(w.ini, 1))} a {dm(w.ate)}</div>
-                <small>{w.vencem.length ? 'vence: ' + w.vencem.map(e => `${e.desc} (${dm(e.data)})`).join(' · ') : 'nenhuma conta vence'}</small>
+                <div>Cai segunda, {dm(w.cai)}</div>
+                <small>rodando de {dm(w.ini)} a {dm(w.ate)}</small>
+                <small className="pv-paga">{w.vencem.length ? 'segura: ' + w.vencem.map(e => `${e.desc} ${R(e.valor)} (${dm(e.data)})`).join(' · ') : w.valor ? 'guarda pras próximas contas' : 'nenhuma conta nessa semana'}</small>
               </div>
               <div className="pv-sv">
-                <b>{w.valor ? R(w.valor) : 'livre'}</b>
-                {w.valor > 0 && <small>total {R(w.acumulado)}</small>}
+                <b>{w.valor + pMetas ? R(w.valor + pMetas) : 'livre'}</b>
+                {pMetas > 0 && <small>contas {R(w.valor)}<br />metas {R(pMetas)}</small>}
               </div>
             </div>
-          )) : <Empty>Menos de uma semana até o fim do mês</Empty>}
-          {p.depois.length > 0 && <small className="mut pv-nota">Depois da última semana completa ainda vence: {p.depois.map(e => `${e.desc} (${dm(e.data)})`).join(' · ')} — já está incluído no plano.</small>}
+          )) : <Empty>Nenhum pagamento do Uber até o fim do mês. Avance um mês ali em cima.</Empty>}
+          <small className="mut pv-nota">O Uber cai toda segunda pelo que você rodou até domingo. Quando uma conta grande vem logo, a meta divide ela pelas semanas que faltam.</small>
+        </Card>
+
+        <Card title="Metas que entram na semana" icon="plane">
+          {metas.map(x => (
+            <div className="pv-meta" key={x.c.id}>
+              <div className="grow"><b>{x.c.nome}</b>
+                <small>{!x.c.meta ? 'sem valor definido' : !x.falta ? 'meta batida' : x.semanas ? `faltam ${R(x.falta)} · ${sem(x.semanas)} até ${dBR(x.c.data)}` : `faltam ${R(x.falta)} · sem prazo`}</small></div>
+              {x.porSemana > 0 && <b>{R(x.porSemana)}/sem</b>}
+              {x.falta > 0 && <button className="s sm" onClick={() => definirPrazo(x)}>{x.semanas ? 'Mudar prazo' : 'Definir prazo'}</button>}
+              {!x.c.meta && <button className="s sm" onClick={() => go('metas', { meta: x.c.id })}>Definir valor</button>}
+            </div>
+          ))}
+          <small className="mut pv-nota">Só entra na meta da semana o que tem valor e prazo.</small>
         </Card>
 
         <Card title="Linha do tempo do caixa" icon="list">
@@ -134,7 +159,7 @@ export default function UberPrevisao() {
               </div>
             </div>
           )) : <Empty>Nenhuma conta em aberto até {dBR(p.fim)}</Empty>}
-          <small className="mut pv-nota">Seguindo o plano, o caixa nunca fica negativo num vencimento. Conta já marcada como paga não entra.</small>
+          <small className="mut pv-nota">Seguindo as metas da semana, o caixa nunca fica negativo num vencimento. Conta já marcada como paga não entra.</small>
         </Card>
       </div>
     </div>

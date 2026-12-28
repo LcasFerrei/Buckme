@@ -48,18 +48,21 @@ export function FuturaForm({ c, close }) {
     }
     const { div, erro } = lerDivisao(dv, v)
     if (erro) return toast(erro)
-    const n = Math.max(1, parseInt(d.parcelas) || 1), m0 = d.venc.slice(0, 7), dia = +d.venc.slice(8), grupo = uid()
+    const n = Math.max(1, parseInt(d.parcelas) || 1), antes = Math.max(0, parseInt(d.pagas) || 0)
+    if (antes >= n) return toast('As já pagas têm que ser menos que o total de parcelas')
+    const m0 = d.venc.slice(0, 7), dia = +d.venc.slice(8), grupo = uid()
     update(s => {
-      for (let i = 0; i < n; i++) s.contas.push({ id: uid(), grupo, desc: n > 1 ? `${d.desc} (${i + 1}/${n})` : d.desc, valor: v, tipo: 'unica', cat: d.cat, data: diaMes(addM(m0, i), dia), pagos: {}, ...(div && { div }) })
+      for (let i = antes; i < n; i++) s.contas.push({ id: uid(), grupo, ...(antes && { antes }), desc: n > 1 ? `${d.desc.trim()} (${i + 1}/${n})` : d.desc, valor: v, tipo: 'unica', cat: d.cat, data: diaMes(addM(m0, i - antes), dia), pagos: {}, ...(div && { div }) })
     })
-    toast(n > 1 ? `${n} parcelas lançadas` : 'Conta futura lançada'); close()
+    toast(n > 1 ? `${n - antes} parcela(s) lançada(s)` : 'Conta futura lançada'); close()
   }
   return (
     <form className="f" onSubmit={salvar}>
       <label className="full">Descrição<input name="desc" defaultValue={c?.desc || ''} placeholder="IPVA, seguro, matrícula…" required autoFocus /></label>
       <label>{c ? 'Valor' : 'Valor de cada parcela'}<input name="valor" inputMode="decimal" value={valor} onChange={e => setValor(e.target.value)} placeholder="0,00" required /></label>
-      {!c && <label>Parcelas<input name="parcelas" type="number" min="1" max="480" defaultValue="1" /></label>}
-      <label>{c ? 'Vencimento' : 'Primeiro vencimento'}<input type="date" name="venc" defaultValue={c ? (c.vencOriginal || c.data) : `${addM(mesAtual(), 1)}-10`} required /></label>
+      {!c && <label>Total de parcelas<input name="parcelas" type="number" min="1" max="480" defaultValue="1" /></label>}
+      {!c && <label>Já paguei quantas?<input name="pagas" type="number" min="0" max="479" defaultValue="0" /></label>}
+      <label>{c ? 'Vencimento' : 'Próximo vencimento'}<input type="date" name="venc" defaultValue={c ? (c.vencOriginal || c.data) : `${addM(mesAtual(), 1)}-10`} required /></label>
       <label className={c ? '' : 'full'}>Categoria<select name="cat" defaultValue={c?.cat}>{CAT_CONTA.map(k => <option key={k}>{k}</option>)}</select></label>
       {!c && <Divisao value={dv} onChange={setDv} total={num(valor)} />}
       <button className="b full">{c ? 'Salvar' : 'Lançar conta futura'}</button>

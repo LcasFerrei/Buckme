@@ -18,7 +18,7 @@ export default function Ajustes({ go }) {
   const salvar = e => {
     const d = formData(e)
     update(s => {
-      s.config.salario = num(d.salario); s.config.diaSalario = parseInt(d.dia) || 5
+      s.config.salario = num(d.salario); s.config.diaSalario = parseInt(d.dia) || 5; s.config.salarioAntes = !!d.antes
       s.caixinhas.forEach(c => { c.pct = parseInt(pcts[c.id]) || 0 })
     })
     toast(total === 100 ? 'Salvo!' : `Salvo, mas as % somam ${total}%`)
@@ -56,6 +56,7 @@ export default function Ajustes({ go }) {
       <form className="f" onSubmit={salvar}>
         <label>Salário líquido<input name="salario" inputMode="decimal" defaultValue={br(S.config.salario)} /></label>
         <label>Dia do pagamento<input name="dia" type="number" min="1" max="31" defaultValue={S.config.diaSalario} /></label>
+        <label className="inline full"><input type="checkbox" name="antes" defaultChecked={!!S.config.salarioAntes} />Paga as contas do mês seguinte (o de 30/12 é pra janeiro)</label>
         <div className="full">
           <h3 style={{ marginTop: 10 }}>Distribuição do lucro do Uber</h3>
           {S.caixinhas.map(c => (

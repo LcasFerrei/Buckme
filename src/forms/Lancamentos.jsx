@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { mesFatura } from '../lib/calc'
 import { CAT_GASTO, TIPO_ENT } from '../lib/constants'
-import { br, formData, hoje, nomeMes, num, uid } from '../lib/format'
+import { addM, br, formData, hoje, nomeMes, num, uid } from '../lib/format'
 import Divisao, { lerDivisao } from './Divisao'
 
 export function EntradaForm({ close }) {
   const { S, update, toast } = useStore()
-  const [tipo, setTipo] = useState('salario')
+  const [tipo, setTipo] = useState('salario'), [data, setData] = useState(hoje), [mesSel, setMesSel] = useState(null)
+  const m0 = (data || hoje()).slice(0, 7), { salarioAntes, diaSalario } = S.config
+  // salário que cai no fim do mês já vem marcado pras contas do mês seguinte
+  const mes = mesSel ?? (tipo === 'salario' && salarioAntes && +(data || hoje()).slice(8) >= Math.min(diaSalario, 28) - 5 ? 1 : 0)
   const salvar = e => {
     const d = formData(e), v = num(d.valor)
     if (!v) return toast('Informe o valor')
-    update(s => { s.entradas.push({ id: uid(), tipo: d.tipo, desc: d.desc || TIPO_ENT[d.tipo], valor: v, data: d.data || hoje() }) })
+    update(s => { s.entradas.push({ id: uid(), tipo: d.tipo, desc: d.desc || TIPO_ENT[d.tipo], valor: v, data: d.data || hoje(), ...(mes && { mes: addM(m0, 1) }) }) })
     toast('Entrada lançada'); close()
   }
   return (
@@ -25,7 +28,8 @@ export function EntradaForm({ close }) {
       </div>
       <label className="full">Valor<input key={tipo} name="valor" inputMode="decimal" placeholder="0,00" className="money" autoFocus defaultValue={tipo === 'salario' ? br(S.config.salario) : ''} /></label>
       <label>Descrição<input name="desc" placeholder={tipo === 'extra' ? 'freela, venda…' : 'opcional'} /></label>
-      <label>Data<input type="date" name="data" defaultValue={hoje()} /></label>
+      <label>Data<input type="date" name="data" value={data} onChange={e => setData(e.target.value)} /></label>
+      <label className="full">Usar pra pagar as contas de<select value={mes} onChange={e => setMesSel(+e.target.value)}><option value={0}>{nomeMes(m0)}</option><option value={1}>{nomeMes(addM(m0, 1))}</option></select></label>
       <button className="b full">Lançar entrada</button>
     </form>
   )

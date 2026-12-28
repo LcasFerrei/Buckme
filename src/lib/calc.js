@@ -62,8 +62,11 @@ export function contasDoMes(S, m) {
   return out.sort((a, b) => a.dia - b.dia)
 }
 
+/** Mês que a entrada paga. Quase sempre é o da data; o salário do dia 30/12, por exemplo, tem mes = janeiro. */
+export const mesEnt = x => x.mes || x.data.slice(0, 7)
+
 export function resumo(S, m) {
-  const ent = S.entradas.filter(x => x.data.slice(0, 7) === m)
+  const ent = S.entradas.filter(x => mesEnt(x) === m)
   const sal = soma(ent.filter(x => x.tipo === 'salario')), ub = soma(ent.filter(x => x.tipo === 'uber')), ext = soma(ent) - sal - ub
   const g = soma(S.gastos.filter(x => x.data.slice(0, 7) === m))
   const cs = contasDoMes(S, m), pagas = soma(cs.filter(c => c.pago)), aPagar = soma(cs.filter(c => !c.pago))
@@ -147,7 +150,7 @@ export const parcelaSerie = c => (c.desc.match(/\((\d+\/\d+)\)$/) || [])[1] || '
 const chaveSerie = c => c.grupo || nomeSerie(c) + '|' + c.cat
 export const contaPaga = c => c.pagos[c.data.slice(0, 7)] != null
 
-/** Séries de contas avulsas que ainda têm alguma parcela futura em aberto. */
+/** Séries de contas avulsas que ainda têm alguma parcela futura em aberto. `antes`: parcelas pagas antes de lançar no app. */
 export function seriesFuturas(S) {
   const cur = mesAtual(), map = {}
   S.contas.filter(c => c.tipo === 'unica').forEach(c => { (map[chaveSerie(c)] ||= []).push(c) })
@@ -156,7 +159,7 @@ export function seriesFuturas(S) {
     .map(itens => {
       itens.sort((a, b) => (a.vencOriginal || a.data).localeCompare(b.vencOriginal || b.data))
       const abertas = itens.filter(c => !contaPaga(c))
-      return { nome: nomeSerie(itens[0]), cat: itens[0].cat, itens, abertas, falta: soma(abertas), pagas: itens.length - abertas.length, prox: abertas[0]?.data || '9999' }
+      return { nome: nomeSerie(itens[0]), cat: itens[0].cat, itens, abertas, falta: soma(abertas), pagas: itens.length - abertas.length + (itens[0].antes || 0), total: itens.length + (itens[0].antes || 0), prox: abertas[0]?.data || '9999' }
     })
     .sort((a, b) => a.prox.localeCompare(b.prox))
 }
@@ -208,7 +211,37 @@ export const custoKm = S => S.moto.itens.reduce((t, i) => t + (i.intervalo ? i.c
 /* ---------- previsão: quanto o Uber precisa render por semana ---------- */
 const DIA = 864e5
 const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / DIA)
+/** Quantas segundas (dia que o Uber paga) existem depois de `h` até `d`, contando o próprio `d`. */
+const proxSegunda = h => somaDias(h, (8 - new Date(h + 'T12:00').getDay()) % 7 || 7)
+const segundasAte = (h, d) => { const n = diasEntre(proxSegunda(h), d); return n < 0 ? 0 : Math.floor(n / 7) + 1 }
 export const somaDias = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+
+/** O que tem hoje pras contas: saldo do mês + o que já entrou marcado pros próximos meses − contas futuras já pagas. */
+export function caixaHoje(S) {
+  const cur = mesAtual()
+  let v = resumo(S, cur).saldo + soma(S.entradas.filter(x => mesEnt(x) > cur && x.data <= hoje()))
+  for (let i = 1; i <= 12; i++) v -= soma(contasDoMes(S, addM(cur, i)).filter(c => c.pago))
+  return Math.round(v * 100) / 100
+}
+
+/** Salário que paga as contas do mês `m`: que dia cai e se já foi lançado. Com salarioAntes, cai no fim do mês anterior. */
+export function salarioDe(S, m) {
+  const { salario, diaSalario, salarioAntes } = S.config
+  const data = diaMes(salarioAntes ? addM(m, -1) : m, diaSalario || 5)
+  const ls = S.entradas.filter(x => x.tipo === 'salario')
+  const perto = salarioAntes ? soma(ls.filter(x => !x.mes && x.data >= somaDias(data, -7) && x.data <= somaDias(data, 7))) : 0
+  return { m, data, lancado: ls.some(x => mesEnt(x) === m) || (salario > 0 && perto >= salario / 2) }
+}
+
+/** Quanto guardar por semana em cada meta pra chegar na data dela. */
+export function metasSemana(S) {
+  const h = hoje()
+  return S.caixinhas.filter(c => c.tipo !== 'caixa').map(c => {
+    const falta = Math.max(0, (c.meta || 0) - saldoCx(S, c.id))
+    const semanas = c.data ? Math.max(1, segundasAte(h, c.data)) : 0
+    return { c, falta, semanas, porSemana: falta && semanas ? Math.ceil(falta / semanas * 100) / 100 : 0 }
+  })
+}
 
 /** Média mensal dos gastos do dia a dia nos últimos 3 meses fechados (sem os gastos do Uber, que já saem do lucro). */
 export function mediaGastos(S) {
@@ -229,10 +262,11 @@ export function mediasUber(S) {
  * Simula o caixa dia a dia: começa com `caixa` (o que tem hoje), soma o salário no dia que cai,
  * tira cada conta/fatura/parcela no vencimento (atrasadas = hoje) e os gastos do dia a dia distribuídos por dia.
  * Com `contarReceber`, a parte dos outros nas contas divididas entra no vencimento (o que já venceu e não pagaram fica de fora).
- * O Uber entra a cada 7 dias a partir de hoje. Acha o menor valor semanal que nunca deixa o caixa negativo
+ * O Uber cai toda segunda, a partir da próxima (o de hoje, se for segunda, já conta no caixa).
+ * `salarioCaiu`: { mês: true/false } corrige o palpite de se o salário daquele mês já está no caixa. Acha o menor valor semanal que nunca deixa o caixa negativo
  * num vencimento. O que vence antes da 1ª semana fechar e o caixa não cobre vira `urgente`.
  */
-export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber = false } = {}) {
+export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber = false, salarioCaiu = {} } = {}) {
   const h = hoje(), cur = mesAtual(), fim = diaMes(alvo, 31), porDia = gastosMes / 30
   const ev = []
   let aReceber = 0
@@ -245,9 +279,8 @@ export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber 
       aReceber += r.valor
       if (contarReceber) ev.push({ tipo: 'receber', desc: `${r.pessoa} te paga`, info: r.desc, valor: r.valor, venc: r.data, data: r.data, mes: m })
     })
-    const jaLancou = S.entradas.some(x => x.tipo === 'salario' && x.data.slice(0, 7) === m)
-    if (S.config.salario > 0 && !jaLancou) {
-      const d = diaMes(m, S.config.diaSalario || 5)
+    const sal = salarioDe(S, m), d = sal.data
+    if (S.config.salario > 0 && !(salarioCaiu[m] ?? sal.lancado) && !(S.config.salarioAntes && d < h)) {
       ev.push({ tipo: 'salario', desc: 'Salário', valor: S.config.salario, venc: d, data: d < h ? h : d, mes: m })
     }
   }
@@ -256,7 +289,7 @@ export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber 
 
   const contas = ev.filter(e => e.tipo === 'conta'), salarios = ev.filter(e => e.tipo === 'salario')
   const totContas = contas.reduce((t, e) => t + e.valor, 0), totSal = salarios.reduce((t, e) => t + e.valor, 0)
-  const semanasAte = d => Math.max(0, Math.floor(diasEntre(h, d) / 7))
+  const semanasAte = d => segundasAte(h, d)
   const gastosAte = d => porDia * Math.max(0, diasEntre(h, d))
   const falta = d => ev.reduce((t, e) => e.data <= d ? t + (e.tipo === 'conta' ? e.valor : -e.valor) : t, 0) + gastosAte(d) - caixa
 
@@ -291,10 +324,11 @@ export function previsaoUber(S, alvo, { caixa = 0, gastosMes = 0, contarReceber 
   // caixa projetado logo depois de cada evento, seguindo o plano (nunca fica negativo)
   const linha = ev.map(e => ({ ...e, saldo: urgente + acum(semanasAte(e.data)) - falta(e.data) }))
   const semanas = plano.map((valor, i) => {
-    const ini = somaDias(h, 7 * i), ate = somaDias(h, 7 * (i + 1))
-    return { n: i + 1, ini, ate, valor, acumulado: acum(i + 1), vencem: contas.filter(e => (e.data > ini || (i === 0 && e.data === h)) && e.data <= ate) }
+    // cai na segunda `cai`, pelo que rodou de `ini` a `ate` (domingo), e segura as contas até a segunda seguinte
+    const cai = somaDias(proxSegunda(h), 7 * i)
+    return { n: i + 1, cai, ini: i ? somaDias(cai, -7) : h, ate: somaDias(cai, -1), valor, acumulado: acum(i + 1), vencem: contas.filter(e => e.data >= cai && e.data < somaDias(cai, 7)) }
   })
-  const depois = contas.filter(e => e.data > somaDias(h, 7 * K))
+  const antes = contas.filter(e => e.data < proxSegunda(h)) // vencem antes do próximo pagamento do Uber
   const sobraFim = urgente + totalUber - falta(fim)
-  return { h, fim, ev, linha, contas, salarios, aReceber, totContas, totSal, gastosTot: gastosAte(fim), urgente: Math.max(0, urgente), porSemana: plano[0] || 0, maxSemana: Math.max(0, ...plano), fases, plano, K, totalUber, semanas, depois, sobraFim, caixa }
+  return { h, fim, ev, linha, contas, salarios, aReceber, totContas, totSal, gastosTot: gastosAte(fim), urgente: Math.max(0, urgente), porSemana: plano[0] || 0, maxSemana: Math.max(0, ...plano), fases, plano, K, totalUber, semanas, antes, sobraFim, caixa }
 }

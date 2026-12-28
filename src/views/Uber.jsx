@@ -9,8 +9,8 @@ import { dBR, mesAtual, R } from '../lib/format'
 
 export default function Uber({ go, route }) {
   const aba = route.seg || 'semanas'
-  const tabs = <Seg value={aba} onChange={v => go('uber', { seg: v })} options={[['semanas', 'Semanas'], ['previsao', 'Previsão']]} />
-  if (aba === 'previsao') return <>{tabs}<UberPrevisao /></>
+  const tabs = <Seg value={aba} onChange={v => go('uber', { seg: v })} options={[['semanas', 'Semanas'], ['previsao', 'Meta da semana']]} />
+  if (aba === 'previsao') return <>{tabs}<UberPrevisao go={go} mes={route.alvo} /></>
   const { S, update } = useStore()
   const dlg = useDialog()
   const { open } = useSheet()
@@ -40,6 +40,7 @@ export default function Uber({ go, route }) {
         <div><small>Lucro por hora</small><b>{hs ? R(lt / hs) : '–'}</b></div>
       </div>
     </div>
+    <button className="s full-w" style={{ margin: '0 0 12px' }} onClick={() => go('uber', { seg: 'previsao' })}><Icon n="target" s={16} /> Veja a meta na Uber</button>
     <button className="b big-cta" onClick={() => open('uber')}><Icon n="plus" s={18} /> Lançar semana</button>
 
     </div>

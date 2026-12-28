@@ -8,18 +8,18 @@ import CreditCard from '../components/CreditCard'
 import FaturaChart from '../components/FaturaChart'
 import { AddTile, Bar, Card, ContaRow, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import {
-  anteciparConta, contaPaga, contasDoMes, desfazerAntecipacao, faturaAtual, fechamentoDe, fimEmp, itensFatura,
-  notaReceber, parcelaSerie, recebiveis, restantesEmp, seriesFuturas, statusFatura, togglePago, valorFatura,
+  anteciparConta, caixaHoje, contaPaga, contasDoMes, desfazerAntecipacao, faturaAtual, fechamentoDe, fimEmp, itensFatura,
+  notaReceber, parcelaSerie, previsaoUber, recebiveis, restantesEmp, seriesFuturas, statusFatura, togglePago, valorFatura,
 } from '../lib/calc'
 import { addM, br, dBR, diaMes, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
 
-export default function Contas({ route }) {
+export default function Contas({ go, route }) {
   const [aba, setAba] = useState(route.seg || 'mes')
   const [cartao, setCartao] = useState(route.cartao || null)
   return <>
     <Seg value={aba} onChange={v => { setAba(v); setCartao(null) }}
       options={[['mes', 'Mês'], ['futuras', 'Futuras'], ['cartao', 'Cartões'], ['emp', 'Empréstimos'], ['receber', 'A receber']]} />
-    {aba === 'mes' && <ContasMes />}
+    {aba === 'mes' && <ContasMes go={go} />}
     {aba === 'futuras' && <Futuras />}
     {aba === 'cartao' && (cartao
       ? <CartaoDetalhe id={cartao} onBack={() => setCartao(null)} />
@@ -30,13 +30,14 @@ export default function Contas({ route }) {
 }
 
 /* ---------------- Mês ---------------- */
-function ContasMes() {
+function ContasMes({ go }) {
   const { S, update } = useStore()
   const dlg = useDialog()
   const { open } = useSheet()
   const [mes, setMes] = useState(mesAtual)
   const cs = contasDoMes(S, mes), pago = soma(cs.filter(c => c.pago)), tot = soma(cs)
   const recs = recebiveis(S, mes), dosOutros = soma(recs)
+  const pv = mes >= mesAtual() && mes <= addM(mesAtual(), 12) ? previsaoUber(S, mes, { caixa: Math.max(0, caixaHoje(S)), contarReceber: true }) : null
 
   const editVal = async c => {
     const o = (c.k === 'e' ? S.emprestimos : S.contas).find(x => x.id === c.id)
@@ -79,6 +80,11 @@ function ContasMes() {
         <Mini label="Total sem a parte dos outros">{R(tot - soma(recs.filter(r => r.tipo !== 'g')))}</Mini>
       </>}
     </div>
+    {pv && <button className="uber-meta" onClick={() => go('uber', { seg: 'previsao', alvo: mes })}>
+      <span className="mc-ico"><Icon n="car" s={20} /></span>
+      <span className="grow"><b>Veja a meta na Uber</b><small>{pv.porSemana > 0 ? `${R(pv.porSemana)} até segunda, ${dBR(pv.semanas[0].cai).slice(0, 5)}${pv.urgente > 0 ? `, e mais ${R(pv.urgente)} antes disso` : ', pras contas'}` : pv.urgente > 0 ? `faltam ${R(pv.urgente)} antes do próximo pagamento` : 'quanto fazer por semana pras contas e metas'}</small></span>
+      <Icon n="right" s={18} />
+    </button>}
     </div>
     <div className="col-main">
     <Card title="Contas" action={{ label: 'Nova conta', onClick: () => open('conta') }}>
@@ -161,9 +167,9 @@ function Futuras() {
         </div>
         <div className="serie-sum">
           <div><small className="mut">Falta pagar</small><div className="big">{R(g.falta)}</div></div>
-          {g.itens.length > 1 && <small className="mut" style={{ textAlign: 'right' }}>{g.pagas} de {g.itens.length} pagas<br />termina em {mesCurto(g.itens[g.itens.length - 1].data.slice(0, 7))}</small>}
+          {g.itens.length > 1 && <small className="mut" style={{ textAlign: 'right' }}>{g.pagas} de {g.total} pagas<br />termina em {mesCurto(g.itens[g.itens.length - 1].data.slice(0, 7))}</small>}
         </div>
-        {g.itens.length > 1 && <Bar p={g.pagas / g.itens.length} />}
+        {g.itens.length > 1 && <Bar p={g.pagas / g.total} />}
         {visiveis(g).map(c => {
           const pago = contaPaga(c), parc = parcelaSerie(c)
           return <div className={'row' + (pago ? ' done' : '')} key={c.id}>
