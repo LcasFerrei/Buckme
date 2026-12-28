@@ -1,6 +1,6 @@
 import QuickMenu from './QuickMenu'
 import { EntradaForm, GastoForm } from './Lancamentos'
-import { ContaForm, EmprestimoForm, FuturaForm, SerieForm } from './ContasForms'
+import { AntecipacaoForm, ContaForm, EmprestimoForm, FuturaForm, SerieForm } from './ContasForms'
 import { CartaoForm, CompraForm } from './CartaoForms'
 import { DividirForm } from './Divisao'
 import UberForm from './UberForm'
@@ -15,7 +15,8 @@ export const FORMS = {
   conta: { title: 'Nova conta', C: ContaForm },
   futura: { title: p => (p.c ? 'Editar conta' : 'Conta futura'), C: FuturaForm },
   serie: { title: 'Editar série', C: SerieForm },
-  emprestimo: { title: 'Novo empréstimo', C: EmprestimoForm },
+  emprestimo: { title: p => (p.e ? 'Editar empréstimo' : 'Novo empréstimo'), C: EmprestimoForm },
+  antecipar: { title: 'Paguei adiantado', C: AntecipacaoForm },
   cartao: { title: p => (p.c ? 'Editar cartão' : 'Novo cartão'), C: CartaoForm },
   compra: { title: 'Compra no cartão', C: CompraForm },
   dividir: { title: 'Dividir com alguém', C: DividirForm },

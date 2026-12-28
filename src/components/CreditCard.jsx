@@ -6,7 +6,7 @@ import { CORES } from '../lib/constants'
 export default function CreditCard({ c, onClick }) {
   const { S } = useStore()
   const { bg, dk } = corCartao(c)
-  const m = faturaAtual(c), v = valorFatura(S, c, m), usado = c.limite ? limiteUsado(S, c) : 0
+  const m = faturaAtual(c, S), v = valorFatura(S, c, m), usado = c.limite ? limiteUsado(S, c) : 0
   return (
     <div className={'cc' + (dk ? ' dk' : '') + (onClick ? ' link' : '')} style={{ background: bg }} onClick={onClick}>
       <div className="top"><span>{c.nome}</span><span className="chip" /></div>

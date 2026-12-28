@@ -84,9 +84,9 @@ function ContasMes() {
     <Card title="Contas" action={{ label: 'Nova conta', onClick: () => open('conta') }}>
       <Bar p={tot ? pago / tot : 0} />
       {cs.length ? cs.map(c => (
-        <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(r => r.conta === c.k + c.id))} onToggle={() => update(s => togglePago(s, c.k, c.id, mes))}>
+        <ContaRow key={c.k + c.id} c={c} nota={notaReceber(recs.filter(r => r.conta === c.k + c.id))} onToggle={c.k === 'a' ? undefined : () => update(s => togglePago(s, c.k, c.id, mes))}>
           {c.k === 'c' && <IconBtn n="users" title="Dividir com alguém" onClick={() => dividir(c)} />}
-          {c.k !== 'f' && <IconBtn n="edit" title="Mudar valor" onClick={() => editVal(c)} />}
+          {(c.k === 'c' || c.k === 'e') && <IconBtn n="edit" title="Mudar valor" onClick={() => editVal(c)} />}
           {c.k === 'c' && <IconBtn n="x" title="Excluir" onClick={() => del(c.id)} />}
         </ContaRow>
       )) : <Empty>Nenhuma conta neste mês</Empty>}
@@ -202,7 +202,7 @@ function CartaoDetalhe({ id, onBack }) {
   const dlg = useDialog()
   const { open } = useSheet()
   const c = S.cartoes.find(x => x.id === id)
-  const [m, setM] = useState(() => c ? faturaAtual(c) : mesAtual())
+  const [m, setM] = useState(() => c ? faturaAtual(c, S) : mesAtual())
   if (!c) return <button className="back" onClick={onBack}><Icon n="left" s={18} /> Todos os cartões</button>
 
   const recs = recebiveis(S, m).filter(r => r.conta === 'f' + c.id)
@@ -266,19 +266,36 @@ function Emprestimos() {
     if (await dlg.confirmar({ titulo: 'Excluir este empréstimo?', texto: 'As parcelas somem das contas de todos os meses.', ok: 'Excluir', perigo: true, icone: 'trash' }))
       update(s => { s.emprestimos = s.emprestimos.filter(x => x.id !== id) })
   }
+  const desfazer = async (e, a) => {
+    if (await dlg.confirmar({ titulo: 'Desfazer a antecipação?', texto: `${a.parcelas.length} parcela(s) voltam a ficar em aberto.`, ok: 'Desfazer', icone: 'alert' }))
+      update(s => { const x = s.emprestimos.find(y => y.id === e.id); x.antec = x.antec.filter(y => y.id !== a.id) })
+  }
 
   return <div className="grid-cards">
     {S.emprestimos.map(e => {
       const rest = restantesEmp(e), pagas = e.total - rest
       return <Card key={e.id}>
-        <div className="row" style={{ paddingTop: 0 }}><div className="grow"><h2 style={{ margin: 0 }}>{e.nome}</h2></div><IconBtn n="x" title="Excluir" onClick={() => del(e.id)} /></div>
-        <Bar p={pagas / e.total} /><small className="mut">{pagas} de {e.total} parcelas pagas</small>
+        <div className="card-head">
+          <h2 style={{ margin: 0, minWidth: 0 }}>{e.nome}</h2>
+          <div style={{ display: 'flex', gap: 2 }}>
+            <IconBtn n="edit" title="Editar" onClick={() => open('emprestimo', { e })} />
+            <IconBtn n="trash" title="Excluir" onClick={() => del(e.id)} />
+          </div>
+        </div>
+        <Bar p={pagas / e.total} /><small className="mut">{pagas} de {e.total} parcelas pagas{!rest && ' · quitado'}</small>
         <div className="grid2">
           <Mini label="Parcela">{R(e.parcela)}</Mini>
           <Mini label="Falta pagar" cls="neg">{R(rest * e.parcela)}</Mini>
           <Mini label="Vence todo dia">{e.dia}</Mini>
-          <Mini label="Última parcela">{mesCurto(fimEmp(e))}</Mini>
+          <Mini label="Última parcela">{rest ? mesCurto(fimEmp(e)) : 'Quitado'}</Mini>
         </div>
+        {(e.antec || []).map(a => (
+          <div className="row" key={a.id}>
+            <div className="grow"><div>{a.parcelas.length} parcela(s) antecipada(s)</div><small>pago em {dBR(a.data)}</small></div>
+            <b>{R(a.valor)}</b><IconBtn n="x" title="Desfazer antecipação" onClick={() => desfazer(e, a)} />
+          </div>
+        ))}
+        {rest > 0 && <button className="s full-w" onClick={() => open('antecipar', { e })}><Icon n="check" s={16} /> Paguei adiantado</button>}
       </Card>
     })}
     <AddTile label="Adicionar empréstimo" onClick={() => open('emprestimo')} />

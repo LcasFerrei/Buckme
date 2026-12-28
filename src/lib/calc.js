@@ -16,12 +16,17 @@ export function itensFatura(S, cid, m) {
   return out
 }
 export const fatura = (S, cid, m) => itensFatura(S, cid, m).reduce((t, x) => t + x.parcela, 0)
-export function faturaAtual(c) { let m = mesAtual(); for (let i = 0; i < 24 && c.pagos[m] != null; i++) m = addM(m, 1); return m }
+/** Primeira fatura que interessa: pula as pagas e as que já fecharam sem nenhuma compra. */
+export function faturaAtual(c, S) {
+  let m = mesAtual()
+  for (let i = 0; i < 24 && (c.pagos[m] != null || (hoje() >= fechamentoDe(c, m) && !(fatura(S, c.id, m) > 0))); i++) m = addM(m, 1)
+  return m
+}
 export const valorFatura = (S, c, m) => c.pagos[m] != null ? c.pagos[m] : fatura(S, c.id, m)
 export const fechamentoDe = (c, m) => diaMes(c.venc > c.fech ? m : addM(m, -1), c.fech)
 export const statusFatura = (c, m) => c.pagos[m] != null ? 'Paga' : hoje() >= fechamentoDe(c, m) ? 'Fechada' : 'Aberta'
 export function limiteUsado(S, c) {
-  const ab = faturaAtual(c); let t = 0
+  const ab = faturaAtual(c, S); let t = 0
   S.compras.filter(x => x.cartao === c.id).forEach(x => {
     const m0 = mesFatura(c, x.data)
     for (let i = 0; i < x.parcelas; i++) { const m = addM(m0, i); if (m >= ab && c.pagos[m] == null) t += x.valor / x.parcelas }
@@ -47,7 +52,8 @@ export function contasDoMes(S, m) {
   })
   S.emprestimos.forEach(e => {
     const n = diffM(e.inicio, m), p = e.pagasAntes + n + 1
-    if (n >= 0 && p <= e.total) { const pago = e.pagos[m] != null; out.push({ k: 'e', id: e.id, desc: e.nome, valor: pago ? e.pagos[m] : e.parcela, dia: e.dia, info: `Empréstimo · parcela ${p}/${e.total}`, pago }) }
+    ;(e.antec || []).filter(a => a.data.slice(0, 7) === m).forEach(a => out.push({ k: 'a', id: a.id, desc: e.nome, valor: a.valor, dia: +a.data.slice(8), info: `Empréstimo · ${a.parcelas.length} parcela(s) antecipada(s)`, pago: true }))
+    if (n >= 0 && p <= e.total && !antecipada(e, p)) { const pago = e.pagos[m] != null; out.push({ k: 'e', id: e.id, desc: e.nome, valor: pago ? e.pagos[m] : e.parcela, dia: e.dia, info: `Empréstimo · parcela ${p}/${e.total}`, pago }) }
   })
   S.cartoes.forEach(c => {
     const pago = c.pagos[m] != null, v = pago ? c.pagos[m] : fatura(S, c.id, m)
@@ -169,8 +175,34 @@ export function desfazerAntecipacao(d, id) {
 export const saldoCx = (S, id) => soma(S.movs.filter(x => x.cx === id))
 export const ultimasSemanas = (S, n = 4) => [...S.uber].sort((a, b) => b.data.localeCompare(a.data)).slice(0, n)
 export const ritmoCx = (S, id) => { const w = ultimasSemanas(S); return w.length ? w.reduce((t, x) => t + (x.dist[id] || 0), 0) / w.length : 0 }
-export const restantesEmp = e => e.total - e.pagasAntes - Object.keys(e.pagos).length
-export const fimEmp = e => addM(e.inicio, e.total - e.pagasAntes - 1)
+
+/* ---------- empréstimos ----------
+ * A parcela nº p vence no mês inicio + (p - pagasAntes - 1).
+ * antec = [{ id, data, valor, parcelas: [nº…] }]: parcelas pagas antes da hora. Elas somem do mês em que venceriam
+ * e o que foi pago (com desconto, se teve) sai do caixa no mês do pagamento.
+ */
+const antecipada = (e, p) => (e.antec || []).some(a => a.parcelas.includes(p))
+/** Parcelas ainda não pagas, em ordem: [{ p, m }]. */
+export function parcelasAbertas(e) {
+  const out = []
+  for (let p = e.pagasAntes + 1; p <= e.total; p++) {
+    const m = addM(e.inicio, p - e.pagasAntes - 1)
+    if (e.pagos[m] == null && !antecipada(e, p)) out.push({ p, m })
+  }
+  return out
+}
+export const restantesEmp = e => parcelasAbertas(e).length
+/** Mês da última parcela em aberto (null se já quitou). */
+export const fimEmp = e => parcelasAbertas(e).at(-1)?.m ?? null
+/** Menor total possível sem perder parcela já paga. */
+export const minTotalEmp = e => Math.max(e.pagasAntes + 1, ...Object.keys(e.pagos).map(m => e.pagasAntes + diffM(e.inicio, m) + 1), ...(e.antec || []).flatMap(a => a.parcelas))
+/** Quais parcelas uma antecipação quita: 'fim' (as últimas, encurta o empréstimo) ou 'prox' (as próximas). */
+export const escolherAntec = (e, qtd, quais) => { const ab = parcelasAbertas(e); return quais === 'fim' ? ab.slice(Math.max(0, ab.length - qtd)) : ab.slice(0, qtd) }
+/** Muta o rascunho. */
+export function anteciparEmp(e, { qtd, quais, valor, data }) {
+  (e.antec ||= []).push({ id: uid(), data, valor, parcelas: escolherAntec(e, qtd, quais).map(x => x.p) })
+}
+
 export const custoKm = S => S.moto.itens.reduce((t, i) => t + (i.intervalo ? i.custo / i.intervalo : 0), 0)
 
 /* ---------- previsão: quanto o Uber precisa render por semana ---------- */

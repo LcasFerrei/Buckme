@@ -62,7 +62,7 @@ export default function Inicio({ go }) {
         </Card>
         {S.cartoes.length > 0 && <Card className="o4" title="Cartões" icon="card">
           {S.cartoes.map(c => {
-            const m = faturaAtual(c)
+            const m = faturaAtual(c, S)
             return <div className="row link" key={c.id} onClick={() => go('contas', { seg: 'cartao', cartao: c.id })}>
               <span className="ccdot" style={{ background: corCartao(c).bg }} />
               <div className="grow"><div>{c.nome}</div><small>vence {dBR(diaMes(m, c.venc))}</small></div>
@@ -72,7 +72,7 @@ export default function Inicio({ go }) {
         </Card>}
         {divida > 0 && <Card className="o6" title="Empréstimos">
           <div className="big neg">{R(divida)}</div>
-          <small className="mut">ainda a pagar em {S.emprestimos.length} empréstimo(s)</small>
+          <small className="mut">ainda a pagar em {S.emprestimos.filter(e => restantesEmp(e) > 0).length} empréstimo(s)</small>
         </Card>}
         {alertas.length > 0 && <Card className="o7" title="Atenção na moto" icon="alert">
           {alertas.map(i => {

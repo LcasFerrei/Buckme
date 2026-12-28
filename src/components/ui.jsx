@@ -47,7 +47,7 @@ export const IconBtn = ({ n, onClick, title }) => (
 export function ContaRow({ c, onToggle, nota, children }) {
   return (
     <div className="row">
-      <button className={'chk' + (c.pago ? ' on' : '')} onClick={onToggle} aria-label={c.pago ? 'Desmarcar pagamento' : 'Marcar como pago'}>
+      <button className={'chk' + (c.pago ? ' on' : '')} disabled={!onToggle} onClick={onToggle} aria-label={c.pago ? 'Desmarcar pagamento' : 'Marcar como pago'}>
         {c.pago && <Icon n="check" s={14} />}
       </button>
       <div className="grow"><div>{c.desc}</div><small>dia {c.dia} · {c.info}</small>{nota && <small className="nota">{nota}</small>}</div>

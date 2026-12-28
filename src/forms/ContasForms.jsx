@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { anteciparEmp, escolherAntec, fimEmp, minTotalEmp, parcelasAbertas } from '../lib/calc'
 import { CAT_CONTA } from '../lib/constants'
-import { addM, br, diaMes, formData, hoje, mesAtual, num, uid } from '../lib/format'
+import { addM, br, diaMes, formData, hoje, mesAtual, mesCurto, num, R, uid } from '../lib/format'
 import Divisao, { lerDivisao } from './Divisao'
 
 export function ContaForm({ close }) {
@@ -90,23 +91,75 @@ export function SerieForm({ ids, nome, cat, close }) {
   )
 }
 
-export function EmprestimoForm({ close }) {
+/** Novo empréstimo ou edição (quando recebe `e`). */
+export function EmprestimoForm({ e, close }) {
   const { update, toast } = useStore()
-  const salvar = e => {
-    const d = formData(e)
-    const total = parseInt(d.total) || 1, pagas = Math.min(parseInt(d.pagas) || 0, total - 1)
-    update(s => { s.emprestimos.push({ id: uid(), nome: d.nome, parcela: num(d.parcela), total, pagasAntes: pagas, inicio: d.venc.slice(0, 7), dia: +d.venc.slice(8), pagos: {} }) })
-    toast('Empréstimo adicionado'); close()
+  // com pagamento registrado no app, mudar o começo bagunçaria a numeração das parcelas já pagas
+  const travado = !!e && (Object.keys(e.pagos).length > 0 || e.antec?.length > 0)
+  const min = travado ? minTotalEmp(e) : 1
+  const salvar = ev => {
+    const d = formData(ev), parcela = num(d.parcela), total = parseInt(d.total) || 1
+    if (!parcela) return toast('Informe o valor da parcela')
+    if (total < min) return toast(`O total não pode ser menor que ${min}: já tem parcela paga até aí`)
+    const novo = { nome: d.nome, parcela, total }
+    if (travado) novo.dia = Math.min(31, Math.max(1, parseInt(d.dia) || e.dia))
+    else Object.assign(novo, { pagasAntes: Math.max(0, Math.min(parseInt(d.pagas) || 0, total - 1)), inicio: d.venc.slice(0, 7), dia: +d.venc.slice(8) })
+    update(s => { if (e) Object.assign(s.emprestimos.find(x => x.id === e.id), novo); else s.emprestimos.push({ id: uid(), ...novo, pagos: {} }) })
+    toast(e ? 'Empréstimo atualizado' : 'Empréstimo adicionado'); close()
   }
   return (
     <form className="f" onSubmit={salvar}>
-      <label className="full">Nome<input name="nome" placeholder="consignado, banco X…" required autoFocus /></label>
-      <label>Valor da parcela<input name="parcela" inputMode="decimal" placeholder="0,00" required /></label>
-      <label>Total de parcelas<input name="total" type="number" min="1" required /></label>
-      <label>Já paguei quantas?<input name="pagas" type="number" min="0" defaultValue="0" /></label>
-      <label>Próxima parcela vence<input type="date" name="venc" defaultValue={hoje()} required /></label>
-      <button className="b full">Adicionar empréstimo</button>
-      <small className="mut full">As parcelas aparecem sozinhas nas contas de cada mês.</small>
+      <label className="full">Nome<input name="nome" defaultValue={e?.nome} placeholder="consignado, banco X…" required autoFocus /></label>
+      <label>Valor da parcela<input name="parcela" inputMode="decimal" defaultValue={e ? br(e.parcela) : ''} placeholder="0,00" required /></label>
+      <label>Total de parcelas<input name="total" type="number" min={min} defaultValue={e?.total} required /></label>
+      {travado
+        ? <label className="full">Vence todo dia<input name="dia" type="number" min="1" max="31" defaultValue={e.dia} required /></label>
+        : <>
+          <label>Já paguei quantas?<input name="pagas" type="number" min="0" defaultValue={e?.pagasAntes ?? 0} /></label>
+          <label>Próxima parcela vence<input type="date" name="venc" defaultValue={e ? diaMes(e.inicio, e.dia) : hoje()} required /></label>
+        </>}
+      <button className="b full">{e ? 'Salvar' : 'Adicionar empréstimo'}</button>
+      <small className="mut full">{travado ? 'Pra mudar quantas já foram pagas, desmarque a parcela no mês dela ou desfaça a antecipação.' : 'As parcelas aparecem sozinhas nas contas de cada mês.'}{e && ' Pagou parcelas antes da hora? Use “Paguei adiantado”.'}</small>
+    </form>
+  )
+}
+
+/** Parcelas do empréstimo pagas antes da hora, com ou sem desconto. */
+export function AntecipacaoForm({ e, close }) {
+  const { update, toast } = useStore()
+  const max = parcelasAbertas(e).length
+  const [qtd, setQtd] = useState('1'), [quais, setQuais] = useState('fim')
+  const [valor, setValor] = useState(null) // null = ainda não mexeu: segue qtd x parcela
+  const n = Math.max(0, Math.min(max, parseInt(qtd) || 0)), cheio = Math.round(n * e.parcela * 100) / 100
+  const texto = valor ?? (n ? br(cheio.toFixed(2)) : ''), pago = num(texto)
+  const ps = n ? escolherAntec(e, n, quais) : []
+  const depois = { ...e, antec: [...(e.antec || []), { parcelas: ps.map(x => x.p) }] }, fim = fimEmp(depois)
+
+  const salvar = ev => {
+    const d = formData(ev)
+    if (!n || n !== parseInt(qtd)) return toast(`Escolha de 1 a ${max} parcelas`)
+    if (!pago) return toast('Informe quanto você pagou')
+    update(s => anteciparEmp(s.emprestimos.find(x => x.id === e.id), { qtd: n, quais, valor: pago, data: d.data }))
+    toast(fim ? 'Antecipação registrada' : 'Empréstimo quitado!'); close()
+  }
+  return (
+    <form className="f" onSubmit={salvar}>
+      <div className="full"><b>{e.nome}</b><br /><small className="mut">faltam {max} parcela(s) de {R(e.parcela)}</small></div>
+      <div className="full chips">
+        {[['fim', 'Últimas parcelas'], ['prox', 'Próximas parcelas']].map(([k, l]) => (
+          <button type="button" key={k} className={'chip-opt' + (quais === k ? ' on' : '')} aria-pressed={quais === k} onClick={() => setQuais(k)}>{l}</button>
+        ))}
+      </div>
+      <label>Quantas parcelas?<input name="qtd" type="number" min="1" max={max} value={qtd} onChange={x => setQtd(x.target.value)} required autoFocus /></label>
+      <label>Quanto pagou no total<input name="valor" inputMode="decimal" value={texto} onChange={x => setValor(x.target.value)} required /></label>
+      <button type="button" className="s full" onClick={() => setQtd(String(max))}>Quitei tudo ({max})</button>
+      <label className="full">Data do pagamento<input type="date" name="data" defaultValue={hoje()} max={hoje()} required /></label>
+      {n > 0 && <div className="full div-res">
+        <span>{fim ? <>Última parcela passa a ser <b>{mesCurto(fim)}</b></> : <b>Empréstimo quitado</b>}</span>
+        {cheio - pago > 0.005 && pago > 0 && <span>Desconto <b className="pos">{R(cheio - pago)}</b></span>}
+      </div>}
+      <button className="b full">Registrar pagamento</button>
+      <small className="mut full">{quais === 'fim' ? 'Encurta o empréstimo: as parcelas dos próximos meses continuam.' : 'Você fica sem parcela nos próximos meses, e o fim continua igual.'} O valor sai do caixa no mês do pagamento.</small>
     </form>
   )
 }

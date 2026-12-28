@@ -9,7 +9,7 @@ const COR = { atual: '#8b3dff', paga: '#5b3d8f', futuraBorda: '#c4a1ff', futuraF
 export default function FaturaChart({ c, sel, onSel }) {
   const { S } = useStore()
   const [tip, setTip] = useState(null)
-  const ab = faturaAtual(c)
+  const ab = faturaAtual(c, S)
   const meses = Array.from({ length: 12 }, (_, i) => addM(ab, i - 5))
   const vals = meses.map(m => valorFatura(S, c, m)), max = Math.max(...vals, 1)
   const W = 360, H = 170, top = 24, base = 136, slot = W / meses.length, bw = 16
