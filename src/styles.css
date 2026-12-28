@@ -625,3 +625,54 @@ input[type=checkbox] { padding: 0; border-radius: 5px; flex: none; box-shadow: n
 .mi-feito { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; margin-left: 4px }
 .mi.atrasado .mi-feito, .mi.breve .mi-feito { background: var(--ac); border-color: var(--ac); color: #fff }
 .mo-ano { display: flex; justify-content: space-between; padding: 12px 14px; margin-bottom: 6px; border-radius: 12px; background: var(--acbg); font-size: 13.5px }
+
+/* ============ uber · previsão ============ */
+.pv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line) }
+.pv-nav > div { text-align: center }
+.pv-nav small { display: block; color: var(--mut); font-size: 11.5px }
+.pv-nav b { font-size: 17px }
+.pv-nav .x:disabled { opacity: .25; cursor: default }
+.pv-hero .hv span { font-size: 16px; font-weight: 600; color: #e0d0ff; margin-left: 4px }
+.pv-hero .hrow em { display: block; font-style: normal; font-size: 11px; color: #d6c4ff; margin-top: 2px }
+.pv-sub { margin: 12px 0 0; font-size: 13px; color: #eadfff; line-height: 1.5 }
+.pv-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); color: var(--ac2) }
+.pv-alert > svg { flex: none; margin-top: 1px }
+.pv-alert b { display: block; font-size: 14px; color: var(--tx) }
+.pv-alert span { display: block; font-size: 12.5px; color: var(--mut); margin-top: 2px; line-height: 1.45 }
+.pv-alert.ok { background: rgba(74, 222, 128, .07); border-color: rgba(74, 222, 128, .3); color: #6ee7a0 }
+.pv-alert.warn { background: rgba(255, 196, 77, .07); border-color: rgba(255, 196, 77, .3); color: #ffd27a }
+.pv-alert.perigo { background: rgba(255, 107, 138, .08); border-color: rgba(255, 107, 138, .35); color: #ff8aa3 }
+
+.pv-in { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 12px; color: var(--tx); font-size: 13.5px; font-weight: 600 }
+.pv-in small, .pv-chk small { display: block; font-weight: 400; color: var(--mut); font-size: 11.5px; margin-top: 2px }
+.pv-chk { flex-direction: row; align-items: flex-start; gap: 10px; padding: 10px 0 12px; border-top: 1px solid var(--line); color: var(--tx); font-size: 13.5px; font-weight: 600; cursor: pointer }
+.pv-chk input { margin-top: 2px }
+.pv-conta { margin-top: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card2); border: 1px solid rgba(139, 61, 255, .18); font-size: 13.5px }
+.pv-conta > div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0 }
+.pv-conta span { color: var(--mut) }
+.pv-conta small { color: var(--mut) }
+.pv-conta .tot { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line) }
+.pv-conta .tot span { color: var(--tx); font-weight: 700 }
+.pv-conta .tot b { font-size: 16px }
+
+.pv-fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px }
+.pv-fase { padding: 14px; border-radius: 14px; background: linear-gradient(150deg, rgba(139, 61, 255, .3), rgba(139, 61, 255, .1)); border: 1px solid rgba(160, 100, 255, .4) }
+.pv-fase small { display: block; color: #d6c4ff; font-size: 11.5px; font-weight: 600 }
+.pv-fase b { display: block; font-size: 20px; font-weight: 800; margin: 3px 0 }
+.pv-fase span { color: var(--mut); font-size: 12px }
+.pv-fase.livre { background: rgba(74, 222, 128, .06); border-color: rgba(74, 222, 128, .28) }
+.pv-fase.livre b { color: #6ee7a0 }
+.pv-nota { display: block; margin-top: 12px; font-size: 12px; line-height: 1.5 }
+
+.pv-sem { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line) }
+.pv-sem:last-of-type { border-bottom: 0 }
+.pv-sn { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--acbg); color: var(--ac2); font-size: 13px }
+.pv-sem.livre .pv-sn { background: rgba(74, 222, 128, .1); color: #6ee7a0 }
+.pv-sem .grow > div { font-size: 14px; font-weight: 600 }
+.pv-sem .grow small { color: var(--mut); font-size: 12px }
+.pv-sv { text-align: right; flex: none }
+.pv-sv b { display: block; font-size: 15px }
+.pv-sv small { color: var(--mut); font-size: 11.5px }
+.pv-sem.livre .pv-sv b { color: #6ee7a0; font-weight: 600 }
+.pv-sem .grow { flex: 1; min-width: 0 }
+.pv-conta b { white-space: nowrap }

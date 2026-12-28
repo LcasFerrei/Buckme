@@ -2,11 +2,15 @@ import { useStore } from '../store'
 import { useDialog } from '../components/Dialog'
 import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
-import { Card, Empty, IconBtn } from '../components/ui'
+import { Card, Empty, IconBtn, Seg } from '../components/ui'
+import UberPrevisao from './UberPrevisao'
 import { ultimasSemanas } from '../lib/calc'
 import { dBR, mesAtual, R } from '../lib/format'
 
-export default function Uber() {
+export default function Uber({ go, route }) {
+  const aba = route.seg || 'semanas'
+  const tabs = <Seg value={aba} onChange={v => go('uber', { seg: v })} options={[['semanas', 'Semanas'], ['previsao', 'Previsão']]} />
+  if (aba === 'previsao') return <>{tabs}<UberPrevisao /></>
   const { S, update } = useStore()
   const dlg = useDialog()
   const { open } = useSheet()
@@ -26,7 +30,7 @@ export default function Uber() {
     })
   }
 
-  return <div className="split-view">
+  return <>{tabs}<div className="split-view">
     <div className="col-side">
     <div className="hero">
       <small>Lucro do Uber no mês</small>
@@ -53,5 +57,5 @@ export default function Uber() {
       )) : <Empty>Nenhuma semana lançada ainda</Empty>}
     </Card>
     </div>
-  </div>
+  </div></>
 }
