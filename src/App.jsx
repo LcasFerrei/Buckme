@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { caminho, lerRota } from './lib/rota'
 import Icon from './components/Icon'
 import Logo from './components/Logo'
 import { SheetProvider, useSheet } from './components/Sheet'
@@ -25,9 +26,22 @@ export default function App() {
 
 function Shell() {
   // route: { tab, ...parâmetros } — ex.: go('contas', { seg: 'cartao', cartao: id })
-  const [route, setRoute] = useState({ tab: 'inicio', k: 0 })
+  // a rota fica no endereço do navegador: F5 mantém a página, e o "voltar" funciona
+  const [route, setRoute] = useState(() => ({ ...lerRota(), k: 0 }))
   const { open } = useSheet()
-  const go = (tab, params = {}) => { setRoute({ tab, ...params, k: Date.now() }); window.scrollTo(0, 0) }
+  const go = (tab, params = {}) => {
+    const r = { tab, ...params }, url = caminho(r)
+    if (url !== location.pathname + location.search) history.pushState(null, '', url)
+    setRoute({ ...r, k: Date.now() }); window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    // endereço antigo/inválido vira o certo, sem criar entrada nova no histórico
+    const url = caminho(route)
+    if (url !== location.pathname + location.search) history.replaceState(null, '', url)
+    const voltar = () => setRoute({ ...lerRota(), k: Date.now() })
+    addEventListener('popstate', voltar)
+    return () => removeEventListener('popstate', voltar)
+  }, [])
   const View = VIEWS[route.tab]
   const [titulo, sub] = TITULOS[route.tab]
 

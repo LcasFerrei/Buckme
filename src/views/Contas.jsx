@@ -17,16 +17,16 @@ import {
 import { addM, br, dBR, diaMes, diaSemana, mesAtual, mesCurto, nomeMes, num, R, soma } from '../lib/format'
 
 export default function Contas({ go, route }) {
-  const [aba, setAba] = useState(route.seg || 'mes')
-  const [cartao, setCartao] = useState(route.cartao || null)
+  // aba e cartão aberto vêm do endereço (F5 volta pro mesmo lugar)
+  const aba = route.seg || 'mes', cartao = route.cartao || null
   return <>
-    <Seg value={aba} onChange={v => { setAba(v); setCartao(null) }}
+    <Seg value={aba} onChange={v => go('contas', { seg: v })}
       options={[['mes', 'Mês'], ['futuras', 'Futuras'], ['cartao', 'Cartões'], ['emp', 'Empréstimos'], ['receber', 'A receber']]} />
     {aba === 'mes' && <ContasMes go={go} />}
     {aba === 'futuras' && <Futuras />}
     {aba === 'cartao' && (cartao
-      ? <CartaoDetalhe id={cartao} onBack={() => setCartao(null)} />
-      : <Cartoes onOpen={id => { setCartao(id); window.scrollTo(0, 0) }} />)}
+      ? <CartaoDetalhe id={cartao} onBack={() => go('contas', { seg: 'cartao' })} />
+      : <Cartoes onOpen={id => go('contas', { seg: 'cartao', cartao: id })} />)}
     {aba === 'emp' && <Emprestimos />}
     {aba === 'receber' && <Receber />}
   </>
