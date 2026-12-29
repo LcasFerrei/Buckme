@@ -796,3 +796,10 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .bk-campo > label { flex: 1 }
 .bk-prev { height: 46px; display: flex; align-items: center; padding: 0 4px; flex: none }
 .bk.sub { padding-bottom: 5px } .bk i { bottom: 3px }
+
+/* logo oficial numa plaquinha branca (funciona em cartão claro ou escuro) */
+.bk-placa { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 26px; max-width: 110px; padding: 4px 8px; border-radius: 8px;
+  background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .25) }
+.bk-placa.g { height: 32px; max-width: 130px; padding: 5px 10px; border-radius: 9px }
+.bk-placa img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block }
+.bk-placa.itau, .bk-placa.nomad { padding: 3px }

@@ -2,8 +2,11 @@
  * Bancos conhecidos: o selo do cartão sai daqui.
  * `re` reconhece o banco pelo nome do cartão ("Nubank Croma" -> nubank).
  * `marca` é o texto do selo; `bg`/`tx` são as cores da marca; `sub` é um traço de destaque opcional.
- * Logo oficial: coloque um arquivo em public/bancos/<id>.svg (ou .png) e ele aparece no lugar do selo.
+ * Logo oficial: arquivo em public/bancos/<id>.svg (baixados do Wikimedia Commons). Os ids em COM_LOGO usam o arquivo;
+ * os outros mostram o selo com o nome nas cores da marca.
  */
+export const COM_LOGO = new Set(['nubank', 'santander', 'inter', 'nomad', 'caixa', 'amazon', 'itau', 'bradesco', 'bb', 'c6', 'picpay',
+  'btg', 'xp', 'pan', 'will', 'magalu', 'sicredi', 'sicoob', 'banrisul', 'pagbank'])
 export const BANCOS = [
   { id: 'nubank', nome: 'Nubank', re: /\bnu(bank)?\b|nubank/i, marca: 'nu', bg: '#820AD1', tx: '#fff', estilo: 'nu' },
   { id: 'santander', nome: 'Santander', re: /santander/i, marca: 'santander', bg: '#EC0000', tx: '#fff' },
