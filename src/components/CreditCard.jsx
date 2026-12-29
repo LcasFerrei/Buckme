@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useStore } from '../store'
 import BancoLogo from './BancoLogo'
-import { BANCOS, BANDEIRAS, bancoDo, bandeiraDo, COM_LOGO, detectarBanco, LOGO_COM_FUNDO, linhaDo } from '../lib/bancos'
+import { BANCOS, BANDEIRAS, bancoDo, bandeiraDo, COM_LOGO, CORES_BANCO, detectarBanco, LOGO_COM_FUNDO, linhaDo } from '../lib/bancos'
 import { corCartao, faturaAtual, limiteUsado, valorFatura } from '../lib/calc'
 import { dBR, diaMes, R } from '../lib/format'
 import { CORES } from '../lib/constants'
@@ -35,13 +34,13 @@ function Bandeira({ id }) {
 /** Frente do cartão, o mais perto do real; a fatura aparece no lugar do nome impresso. */
 export default function CreditCard({ c, onClick, grande }) {
   const { S } = useStore()
-  const { bg, dk } = corCartao(c)
+  const { bg, dk, tex, tx } = corCartao(c)
   const b = bancoDo(c), band = bandeiraDo(c), linha = b ? linhaDo(c) : ''
   const m = faturaAtual(c, S), v = valorFatura(S, c, m), usado = c.limite ? limiteUsado(S, c) : 0
   const logoBranco = !dk && b && COM_LOGO.has(b.id) && !LOGO_COM_FUNDO.has(b.id)
   return (
     <div className={'cc-box' + (onClick ? ' link' : '') + (grande ? ' grande' : '')} onClick={onClick}>
-      <div className={'cc real ' + (c.cor || 'roxo') + (dk ? ' dk' : '')} style={{ background: bg }}>
+      <div className={'cc real' + (tex ? ' t-' + tex : '') + (dk ? ' dk' : '') + (tx ? ' com-tx' : '')} style={{ background: bg, '--cc-tx': tx || undefined }}>
         <div className="cc-l1">
           {b ? <span className={'cc-logo' + (logoBranco ? ' branco' : '')}><BancoLogo b={b} solto /></span> : <span className="cc-nome">{c.nome}</span>}
           {band && <Bandeira id={band} />}
@@ -63,10 +62,8 @@ export default function CreditCard({ c, onClick, grande }) {
   )
 }
 
-/** Campos do formulário de cartão (novo ou edição). */
-export function CardFields({ c = {} }) {
-  const [nome, setNome] = useState(c.nome || '')
-  const [banco, setBanco] = useState(c.banco || '')
+/** Campos do formulário de cartão (novo ou edição). Nome e banco vêm de fora (o form guarda o estado). */
+export function CardFields({ c = {}, nome, setNome, banco, setBanco }) {
   const achado = detectarBanco(nome)
   const atual = bancoDo({ nome, banco })
   return <>
@@ -88,15 +85,30 @@ export function CardFields({ c = {} }) {
         <option value="nenhuma">Não mostrar</option>
       </select>
     </label>
-    <div className="full"><span className="lbl">Cor do cartão</span>
-      <div className="sw">{Object.entries(CORES).map(([k, p]) => (
-        <label key={k}><input type="radio" name="cor" value={k} defaultChecked={(c.cor || 'roxo') === k} />
-          <span style={{ background: `linear-gradient(135deg,${p[1]},${p[2]})` }} />{p[0]}</label>
-      ))}</div>
-    </div>
     <label>Dia da fatura<input name="venc" type="number" min="1" max="31" defaultValue={c.venc || ''} placeholder="vencimento, ex: 10" required /></label>
     <label>Dia que fecha<input name="fech" type="number" min="1" max="31" defaultValue={c.fech || ''} placeholder="opcional" /></label>
     <label>Limite<input name="limite" inputMode="decimal" defaultValue={c.limite ? String(c.limite).replace('.', ',') : ''} placeholder="opcional" /></label>
     <label>Final do cartão<input name="final" maxLength={4} inputMode="numeric" defaultValue={c.final || ''} placeholder="ex: 1234" /></label>
   </>
+}
+
+const amostra = (de, ate) => ({ background: `linear-gradient(135deg,${de},${ate})` })
+
+/** Escolha da cor: primeiro as do banco (com as variações de cada cartão), depois as genéricas. */
+export function CorPicker({ b, cor, setCor }) {
+  const doBanco = b ? CORES_BANCO[b.id] || [] : []
+  const Op = ({ v, nome, st }) => (
+    <label className={'cor-op' + (cor === v ? ' on' : '')} title={nome}>
+      <input type="radio" name="cor" value={v} checked={cor === v} onChange={() => setCor(v)} />
+      <span style={st} /><small>{nome}</small>
+    </label>
+  )
+  return <div className="cor-picker">
+    {doBanco.length > 0 && <>
+      <span className="lbl">Cartões {b.nome}</span>
+      <div className="cor-grid">{doBanco.map(x => <Op key={x.id} v={`${b.id}:${x.id}`} nome={x.nome} st={amostra(x.de, x.ate)} />)}</div>
+    </>}
+    <span className="lbl">{doBanco.length ? 'Outras cores' : 'Cor do cartão'}</span>
+    <div className="cor-grid">{Object.entries(CORES).map(([k, p]) => <Op key={k} v={k} nome={p[0]} st={amostra(p[1], p[2])} />)}</div>
+  </div>
 }

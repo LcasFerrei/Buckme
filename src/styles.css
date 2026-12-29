@@ -899,3 +899,21 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
   .cf-prev .cc-box { max-width: none }
   .cf-campos { order: 1 }
 }
+
+/* texturas e cor de texto por variante */
+.cc.real.t-metal::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 5px) }
+.cc.real.t-brilho::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .12) 0 1px, transparent 1px 4px); opacity: .6 }
+.cc.real.t-brilho .cc-chip { filter: sepia(.35) drop-shadow(0 1px 1px rgba(0, 0, 0, .25)) }
+.cc.real.com-tx .cc-linha, .cc.real.com-tx .cc-fat small, .cc.real.com-tx .cc-fat b, .cc.real.com-tx .cc-dir, .cc.real.com-tx .cc-nome { color: var(--cc-tx) }
+
+/* seletor de cor embaixo da prévia */
+.cor-picker { width: 100%; margin-top: 6px; text-align: left }
+.cor-picker .lbl { margin: 12px 0 8px }
+.cor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px }
+.cor-op { flex-direction: column; align-items: center; gap: 5px; cursor: pointer; font-size: 10.5px; color: var(--mut); text-align: center }
+.cor-op input { display: none }
+.cor-op span { width: 100%; aspect-ratio: 1.586; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 3px 8px rgba(0, 0, 0, .3); transition: .15s }
+.cor-op small { line-height: 1.2; font-size: 10.5px }
+.cor-op:hover span { transform: translateY(-2px) }
+.cor-op.on span { outline: 2px solid var(--ac2); outline-offset: 2px }
+.cor-op.on small { color: var(--tx); font-weight: 600 }

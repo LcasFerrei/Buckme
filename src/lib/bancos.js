@@ -70,3 +70,53 @@ export function linhaDo(c) {
   t = t.replace(/\b(visa|mastercard|master|elo)\b/ig, '').replace(/\s+/g, ' ').trim()
   return t.length && t.length <= 16 ? t.toUpperCase() : ''
 }
+
+/**
+ * Cores dos cartões de cada banco (aproximadas do cartão físico). Guardadas como "banco:variante" em c.cor.
+ * [id, nome, cor inicial, cor final, opções] — opções: dk (texto escuro), tex ('metal' | 'brilho'), tx (cor do texto)
+ */
+const V = (id, nome, de, ate, o = {}) => ({ id, nome, de, ate, ...o })
+export const CORES_BANCO = {
+  nubank: [V('roxo', 'Roxo', '#9b2bf0', '#5a0aa3'), V('ultravioleta', 'Ultravioleta', '#3a1060', '#0c0516', { tex: 'metal' }),
+    V('croma', 'Croma', '#e2ddd3', '#9d9584', { dk: 1, tex: 'brilho', tx: '#5b1a9e' })],
+  santander: [V('vermelho', 'Vermelho (Free/SX)', '#f01a1a', '#9e0000'), V('elite', 'Elite', '#3a3a3c', '#0b0b0c', { tex: 'metal' }),
+    V('unique', 'Unique', '#2a2a2e', '#000', { tex: 'metal' }), V('prata', 'Platinum', '#d8dadd', '#8d9196', { dk: 1, tex: 'brilho' })],
+  inter: [V('laranja', 'Laranja', '#ff8a1f', '#e05a00'), V('black', 'Black', '#2b2b2b', '#050505', { tex: 'metal' }),
+    V('win', 'Win', '#1a1a1a', '#000', { tex: 'metal', tx: '#ff8a1f' }), V('platinum', 'Platinum', '#c9cbcf', '#7d8187', { dk: 1, tex: 'brilho' })],
+  nomad: [V('amarelo', 'Amarelo', '#ffd84d', '#f5b800', { dk: 1 }), V('explorer', 'Explorer', '#2a2a2a', '#070707', { tex: 'metal', tx: '#ffd400' })],
+  caixa: [V('azul', 'Azul', '#1a73c9', '#003c7a'), V('laranja', 'Laranja', '#f7a440', '#e07b00'), V('infinite', 'Infinite / Black', '#2e3440', '#07090c', { tex: 'metal' })],
+  mercadopago: [V('azul', 'Azul', '#2ec5f5', '#0078b8'), V('preto', 'Preto', '#25303b', '#05080b', { tex: 'metal', tx: '#2ec5f5' })],
+  amazon: [V('azul', 'Prime', '#2d3e50', '#101a24', { tx: '#ff9900' }), V('preto', 'Preto', '#262626', '#050505', { tex: 'metal' })],
+  itau: [V('laranja', 'Laranja (Click)', '#ff8a1f', '#d95800'), V('uniclass', 'Uniclass', '#1d3f8f', '#0a1d4d'),
+    V('personnalite', 'Personnalité', '#2b2b2b', '#060606', { tex: 'metal' }), V('platinum', 'Platinum', '#d2d4d8', '#878b91', { dk: 1, tex: 'brilho' })],
+  bradesco: [V('vermelho', 'Vermelho', '#e0103a', '#8c0021'), V('prime', 'Prime', '#4a4d55', '#1a1c20', { tex: 'metal' }),
+    V('aeternum', 'Aeternum', '#222', '#000', { tex: 'metal' })],
+  bb: [V('amarelo', 'Amarelo', '#fcf060', '#f2c200', { dk: 1, tx: '#0038a8' }), V('azul', 'Azul', '#2456c2', '#0b2a6e'),
+    V('grafite', 'Elo Grafite', '#55595f', '#22252a', { tex: 'metal' }), V('nanquim', 'Black / Infinite / Nanquim', '#26282c', '#030303', { tex: 'metal' })],
+  c6: [V('carbon', 'Carbon', '#2a2a2a', '#050505', { tex: 'metal' }), V('grafite', 'Grafite', '#5a5d63', '#2a2c30', { tex: 'metal' }),
+    V('branco', 'Branco', '#f4f4f4', '#c9c9c9', { dk: 1, tex: 'brilho' })],
+  picpay: [V('verde', 'Verde', '#21d07a', '#0b8f4d'), V('black', 'Black', '#232323', '#040404', { tex: 'metal', tx: '#21d07a' })],
+  btg: [V('azul', 'Azul', '#1d3c78', '#081631'), V('black', 'Black', '#222', '#000', { tex: 'metal' })],
+  xp: [V('preto', 'Preto', '#262626', '#030303', { tex: 'metal' }), V('dourado', 'One', '#e9d08a', '#a5822f', { dk: 1, tex: 'brilho' })],
+  pan: [V('azul', 'Azul', '#18b7ef', '#0068a8'), V('preto', 'Preto', '#262b33', '#05070a', { tex: 'metal' })],
+  will: [V('amarelo', 'Amarelo', '#ffe14d', '#f5c400', { dk: 1 }), V('preto', 'Preto', '#262626', '#050505', { tex: 'metal', tx: '#ffd100' })],
+  neon: [V('azul', 'Azul', '#18c3ff', '#0062d6')],
+  next: [V('verde', 'Verde', '#25f07c', '#00a64a', { dk: 1 }), V('preto', 'Preto', '#1f1f1f', '#020202', { tex: 'metal', tx: '#25f07c' })],
+  magalu: [V('azul', 'Azul', '#1e96ff', '#0050c8')],
+  carrefour: [V('azul', 'Azul', '#2f6fd6', '#0d3a8a')],
+  porto: [V('azul', 'Azul', '#1f63e0', '#002f87'), V('gold', 'Gold', '#e9d08a', '#a5822f', { dk: 1, tex: 'brilho' }),
+    V('platinum', 'Platinum', '#d2d4d8', '#878b91', { dk: 1, tex: 'brilho' }), V('black', 'Black / Infinite', '#252b36', '#03050a', { tex: 'metal' })],
+  sicredi: [V('verde', 'Verde', '#4dbb2a', '#1f6e0d'), V('black', 'Black', '#232323', '#030303', { tex: 'metal' })],
+  sicoob: [V('verde', 'Verde-água', '#00ae9d', '#003641'), V('black', 'Black', '#1e2a2c', '#030606', { tex: 'metal' })],
+  banrisul: [V('azul', 'Azul', '#1d5fbf', '#062e66')],
+  original: [V('verde', 'Verde', '#14c46e', '#007a3d'), V('preto', 'Preto', '#232323', '#030303', { tex: 'metal' })],
+  pagbank: [V('verde', 'Verde', '#2bd6a6', '#0b8a6a'), V('preto', 'Preto', '#232323', '#030303', { tex: 'metal', tx: '#ffcc00' })],
+  ame: [V('rosa', 'Rosa', '#ff3d8f', '#c3005a')],
+}
+
+/** Cor de variante de banco ("nubank:croma") ou null. */
+export function corDoBanco(chave) {
+  if (!chave || !chave.includes(':')) return null
+  const [b, v] = chave.split(':')
+  return (CORES_BANCO[b] || []).find(x => x.id === v) || null
+}

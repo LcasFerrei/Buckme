@@ -1,5 +1,6 @@
 import { addDias, addM, dBR, diffM, diaMes, hoje, mesAtual, num, soma, uid } from './format'
 import { CORES } from './constants'
+import { corDoBanco } from './bancos'
 
 /* ---------- cartão de crédito ---------- */
 /** Compra antes do fechamento entra na fatura que fecha no mês; a partir do fechamento, na seguinte. */
@@ -84,7 +85,14 @@ export function contasPorNome(cs) {
   })
   return Object.values(g).sort((a, b) => b.valor - a.valor)
 }
-export const corCartao = c => { const p = CORES[c.cor] || CORES.roxo; return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3] } }
+const TEX = { preto: 'metal', grafite: 'metal', ultra: 'metal', croma: 'brilho', dourado: 'brilho' }
+/** Cor do cartão: { bg, dk (texto escuro), tex (textura), tx (cor do texto) }. Aceita cor genérica ou "banco:variante". */
+export const corCartao = c => {
+  const v = corDoBanco(c.cor)
+  if (v) return { bg: `linear-gradient(135deg,${v.de} 0%,${v.ate} 100%)`, dk: !!v.dk, tex: v.tex || '', tx: v.tx || '' }
+  const k = CORES[c.cor] ? c.cor : 'roxo', p = CORES[k]
+  return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3], tex: TEX[k] || '', tx: k === 'croma' ? '#5b1a9e' : '' }
+}
 export function lerCartao(d, c) {
   c.nome = d.nome || c.nome; c.cor = d.cor || 'roxo'; c.banco = d.banco || ''; c.bandeira = d.bandeira || ''; c.titular = String(d.titular || '').trim().toUpperCase()
   c.venc = Math.min(31, Math.max(1, parseInt(d.venc) || c.venc || 1))

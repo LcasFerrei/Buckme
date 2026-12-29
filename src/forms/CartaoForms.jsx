@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useDialog } from '../components/Dialog'
-import CreditCard, { CardFields } from '../components/CreditCard'
+import CreditCard, { CardFields, CorPicker } from '../components/CreditCard'
+import { bancoDo, CORES_BANCO } from '../lib/bancos'
 import { fatura1, lerCartao, mesFatura } from '../lib/calc'
 import { CAT_GASTO } from '../lib/constants'
 import { br, formData, hoje, nomeMes, num, uid } from '../lib/format'
@@ -14,6 +15,18 @@ export function CartaoForm({ c, onDeleted, close }) {
   const dlg = useDialog()
   const form = useRef(null)
   const [rasc, setRasc] = useState(null) // campos do jeito que estão agora, pra prévia
+  const [nome, setNome] = useState(c?.nome || '')
+  const [banco, setBanco] = useState(c?.banco || '')
+  const [cor, setCor] = useState(c?.cor || 'roxo')
+  const [corEscolhida, setCorEscolhida] = useState(!!c) // na edição a cor já foi escolhida
+  const b = bancoDo({ nome, banco })
+  // cartão novo: enquanto a pessoa não escolher uma cor, usa a 1ª do banco reconhecido
+  useEffect(() => {
+    if (corEscolhida) return
+    const v = b && CORES_BANCO[b.id]?.[0]
+    setCor(v ? `${b.id}:${v.id}` : 'roxo')
+  }, [b?.id, corEscolhida])
+  useEffect(() => { ler() }, [cor, nome, banco])
   const ler = () => form.current && setRasc(Object.fromEntries(new FormData(form.current)))
   useEffect(ler, [])
   // a prévia passa pelo mesmo lerCartao do salvar: o que aparece é o que vai ficar salvo
@@ -36,9 +49,10 @@ export function CartaoForm({ c, onDeleted, close }) {
       <div className="cf-prev">
         <CreditCard c={previa} />
         <small>Prévia · é assim que o cartão vai ficar</small>
+        <CorPicker b={b} cor={cor} setCor={v => { setCor(v); setCorEscolhida(true) }} />
       </div>
       <div className="f cf-campos">
-        <CardFields c={c} />
+        <CardFields c={c} nome={nome} setNome={setNome} banco={banco} setBanco={setBanco} />
         <button className="b full">{c ? 'Salvar' : 'Adicionar cartão'}</button>
         {c ? <button type="button" className="s full danger" onClick={excluir}><Icon n="trash" s={15} /> Excluir cartão</button>
           : <small className="mut full">Não sabe o dia que fecha? Deixe em branco que eu considero 7 dias antes do vencimento.</small>}
