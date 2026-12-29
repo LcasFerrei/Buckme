@@ -85,11 +85,20 @@ export function contasPorNome(cs) {
   })
   return Object.values(g).sort((a, b) => b.valor - a.valor)
 }
-const TEX = { preto: 'metal', grafite: 'metal', ultra: 'metal', croma: 'brilho', dourado: 'brilho' }
+const TEX = { preto: 'metal', grafite: 'metal', ultra: 'metal', chumbo: 'metal', marinho: 'metal', croma: 'brilho', dourado: 'brilho', prata: 'brilho',
+  champanhe: 'brilho', rosegold: 'brilho', bronze: 'brilho', branco: 'brilho' }
+/** "#rrggbb" -> mesma cor mais escura (fim do degradê) e se o texto deve ser escuro. */
+function corLivre(hex) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255
+  const esc = v => Math.round(v * .45).toString(16).padStart(2, '0')
+  const luz = (.299 * r + .587 * g + .114 * b) / 255
+  return { de: hex, ate: '#' + esc(r) + esc(g) + esc(b), dk: luz > .62 }
+}
 /** Cor do cartão: { bg, dk (texto escuro), tex (textura), tx (cor do texto) }. Aceita cor genérica ou "banco:variante". */
 export const corCartao = c => {
   const v = corDoBanco(c.cor)
   if (v) return { bg: `linear-gradient(135deg,${v.de} 0%,${v.ate} 100%)`, dk: !!v.dk, tex: v.tex || '', tx: v.tx || '' }
+  if (/^#[0-9a-f]{6}$/i.test(c.cor || '')) { const l = corLivre(c.cor); return { bg: `linear-gradient(135deg,${l.de} 0%,${l.ate} 100%)`, dk: l.dk, tex: '', tx: '' } }
   const k = CORES[c.cor] ? c.cor : 'roxo', p = CORES[k]
   return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3], tex: TEX[k] || '', tx: k === 'croma' ? '#5b1a9e' : '' }
 }

@@ -17,6 +17,7 @@ export function CartaoForm({ c, onDeleted, close }) {
   const [rasc, setRasc] = useState(null) // campos do jeito que estão agora, pra prévia
   const [nome, setNome] = useState(c?.nome || '')
   const [banco, setBanco] = useState(c?.banco || '')
+  const [bandeira, setBandeira] = useState(c?.bandeira || '')
   const [cor, setCor] = useState(c?.cor || 'roxo')
   const [corEscolhida, setCorEscolhida] = useState(!!c) // na edição a cor já foi escolhida
   const b = bancoDo({ nome, banco })
@@ -26,7 +27,7 @@ export function CartaoForm({ c, onDeleted, close }) {
     const v = b && CORES_BANCO[b.id]?.[0]
     setCor(v ? `${b.id}:${v.id}` : 'roxo')
   }, [b?.id, corEscolhida])
-  useEffect(() => { ler() }, [cor, nome, banco])
+  useEffect(() => { ler() }, [cor, nome, banco, bandeira])
   const ler = () => form.current && setRasc(Object.fromEntries(new FormData(form.current)))
   useEffect(ler, [])
   // a prévia passa pelo mesmo lerCartao do salvar: o que aparece é o que vai ficar salvo
@@ -52,7 +53,7 @@ export function CartaoForm({ c, onDeleted, close }) {
         <CorPicker b={b} cor={cor} setCor={v => { setCor(v); setCorEscolhida(true) }} />
       </div>
       <div className="f cf-campos">
-        <CardFields c={c} nome={nome} setNome={setNome} banco={banco} setBanco={setBanco} />
+        <CardFields c={c} nome={nome} setNome={setNome} banco={banco} setBanco={setBanco} bandeira={bandeira} setBandeira={setBandeira} />
         <button className="b full">{c ? 'Salvar' : 'Adicionar cartão'}</button>
         {c ? <button type="button" className="s full danger" onClick={excluir}><Icon n="trash" s={15} /> Excluir cartão</button>
           : <small className="mut full">Não sabe o dia que fecha? Deixe em branco que eu considero 7 dias antes do vencimento.</small>}
