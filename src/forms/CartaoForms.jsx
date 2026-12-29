@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useDialog } from '../components/Dialog'
-import { CardFields } from '../components/CreditCard'
+import CreditCard, { CardFields } from '../components/CreditCard'
 import { fatura1, lerCartao, mesFatura } from '../lib/calc'
 import { CAT_GASTO } from '../lib/constants'
 import { br, formData, hoje, nomeMes, num, uid } from '../lib/format'
@@ -12,6 +12,14 @@ import Divisao, { lerDivisao } from './Divisao'
 export function CartaoForm({ c, onDeleted, close }) {
   const { update, toast } = useStore()
   const dlg = useDialog()
+  const form = useRef(null)
+  const [rasc, setRasc] = useState(null) // campos do jeito que estão agora, pra prévia
+  const ler = () => form.current && setRasc(Object.fromEntries(new FormData(form.current)))
+  useEffect(ler, [])
+  // a prévia passa pelo mesmo lerCartao do salvar: o que aparece é o que vai ficar salvo
+  const previa = rasc ? lerCartao(rasc, { ...(c || {}), id: c?.id || '__previa', pagos: c?.pagos || {} }) : c || { id: '__previa', nome: 'Novo cartão', cor: 'roxo', venc: 10, fech: 3, pagos: {} }
+  if (previa && !previa.nome) previa.nome = 'Novo cartão'
+
   const salvar = e => {
     const d = formData(e)
     if (c) { update(s => { lerCartao(d, s.cartoes.find(x => x.id === c.id)) }); toast('Cartão atualizado') }
@@ -24,11 +32,17 @@ export function CartaoForm({ c, onDeleted, close }) {
     close(); onDeleted?.()
   }
   return (
-    <form className="f" onSubmit={salvar}>
-      <CardFields c={c} />
-      <button className="b full">{c ? 'Salvar' : 'Adicionar cartão'}</button>
-      {c ? <button type="button" className="s full danger" onClick={excluir}><Icon n="trash" s={15} /> Excluir cartão</button>
-        : <small className="mut full">Não sabe o dia que fecha? Deixe em branco que eu considero 7 dias antes do vencimento.</small>}
+    <form className="cartao-form" ref={form} onSubmit={salvar} onChange={ler} onInput={ler}>
+      <div className="cf-prev">
+        <CreditCard c={previa} />
+        <small>Prévia · é assim que o cartão vai ficar</small>
+      </div>
+      <div className="f cf-campos">
+        <CardFields c={c} />
+        <button className="b full">{c ? 'Salvar' : 'Adicionar cartão'}</button>
+        {c ? <button type="button" className="s full danger" onClick={excluir}><Icon n="trash" s={15} /> Excluir cartão</button>
+          : <small className="mut full">Não sabe o dia que fecha? Deixe em branco que eu considero 7 dias antes do vencimento.</small>}
+      </div>
     </form>
   )
 }

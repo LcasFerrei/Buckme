@@ -884,3 +884,18 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .cc-wrap .cc-fim { font-size: 16px }
 @media (max-width: 400px) { .cc-fat b { font-size: 18px } }
 .cc-fim { text-transform: uppercase }
+
+/* ============ novo cartão com prévia ao vivo ============ */
+.cartao-form { display: flex; flex-direction: column; gap: 16px }
+.cf-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.cf-prev { display: flex; flex-direction: column; align-items: center; gap: 10px }
+.cf-prev .cc-box { max-width: 380px }
+.cf-prev > small { color: var(--mut); font-size: 12px }
+@media (min-width: 1024px) {
+  .sheet:has(.cartao-form) { max-width: 1060px }
+  .cartao-form { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start }
+  .cf-prev { order: 2; position: sticky; top: 70px; padding: 26px 22px 18px; border-radius: 20px;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(139, 61, 255, .22), transparent 70%), rgba(13, 6, 32, .35); border: 1px solid #33215f }
+  .cf-prev .cc-box { max-width: none }
+  .cf-campos { order: 1 }
+}
