@@ -864,3 +864,23 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .cc-box.grande .cc-info b { font-size: 24px }
 @media (min-width: 1024px) { .cc-wrap .cc.real .cc-l3 { font-size: 15px } .cc-wrap .cc-linha { font-size: 15px } }
 .bk.solto { height: 100%; min-height: 26px; font-size: 18px; padding: 0 12px; border-radius: 8px } .bk.solto.nu { font-size: 22px }
+
+/* fatura dentro do cartão, no estilo dos números gravados */
+.cc-l3 { align-items: flex-end; letter-spacing: 0; text-transform: none }
+.cc-fat { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.cc-fat small, .cc-dir small { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .72; white-space: nowrap }
+.cc-fat b { font-size: 21px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .22), 0 -1px 0 rgba(0, 0, 0, .35) }
+.cc.dk .cc-fat b { text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 -1px 0 rgba(0, 0, 0, .15) }
+.cc-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 3px }
+.cc-fim { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-shadow: 0 1px 0 rgba(255, 255, 255, .18), 0 -1px 0 rgba(0, 0, 0, .3) }
+.cc.real.croma .cc-fat small, .cc.real.croma .cc-fat b, .cc.real.croma .cc-dir { color: #5b1a9e }
+.cc-limbar { position: absolute; left: 7.5%; right: 7.5%; bottom: 4.5%; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .18); overflow: hidden; z-index: 1 }
+.cc.dk .cc-limbar { background: rgba(0, 0, 0, .12) }
+.cc-limbar i { display: block; height: 100%; background: currentColor; opacity: .75 }
+.cc-box { gap: 0 }
+.cc-wrap .cc-fat b { font-size: 30px }
+.cc-wrap .cc-fat small, .cc-wrap .cc-dir small { font-size: 11px }
+.cc-wrap .cc-fim { font-size: 16px }
+@media (max-width: 400px) { .cc-fat b { font-size: 18px } }
+.cc-fim { text-transform: uppercase }

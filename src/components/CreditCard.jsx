@@ -32,7 +32,7 @@ function Bandeira({ id }) {
   return null
 }
 
-/** Frente do cartão, o mais perto do real; a fatura fica numa faixa embaixo. */
+/** Frente do cartão, o mais perto do real; a fatura aparece no lugar do nome impresso. */
 export default function CreditCard({ c, onClick, grande }) {
   const { S } = useStore()
   const { bg, dk } = corCartao(c)
@@ -48,16 +48,16 @@ export default function CreditCard({ c, onClick, grande }) {
         </div>
         <div className="cc-l2"><Chip />{linha && <span className="cc-linha">{linha}</span>}<Aprox /></div>
         <div className="cc-l3">
-          <span className="cc-tit">{c.titular || ''}</span>
-          <span className="cc-fim">{c.final ? `•••• ${c.final}` : ''}</span>
+          <div className="cc-fat">
+            <small>Fatura atual · vence {dBR(diaMes(m, c.venc)).slice(0, 5)}</small>
+            <b>{R(v)}</b>
+          </div>
+          <div className="cc-dir">
+            {c.limite > 0 && <small>Disp. {R(Math.max(0, c.limite - usado))}</small>}
+            <span className="cc-fim">{c.final ? `•••• ${c.final}` : `fecha dia ${c.fech}`}</span>
+          </div>
         </div>
-      </div>
-      <div className="cc-info">
-        <div><small>Fatura atual · vence {dBR(diaMes(m, c.venc)).slice(0, 5)} · fecha dia {c.fech}</small><b>{R(v)}</b></div>
-        {c.limite > 0 && <div className="cc-lim">
-          <div className="lim"><i style={{ width: `${Math.min(100, usado / c.limite * 100)}%` }} /></div>
-          <small>Disponível {R(c.limite - usado)} de {R(c.limite)}</small>
-        </div>}
+        {c.limite > 0 && <div className="cc-limbar"><i style={{ width: `${Math.min(100, usado / c.limite * 100)}%` }} /></div>}
       </div>
     </div>
   )
@@ -81,14 +81,13 @@ export function CardFields({ c = {} }) {
       </label>
       <div className="bk-prev">{atual ? <BancoLogo key={atual.id} b={atual} grande /> : <small className="mut">sem logo</small>}</div>
     </div>
-    <label>Bandeira
+    <label className="full">Bandeira
       <select name="bandeira" defaultValue={c.bandeira || ''}>
         <option value="">Automática</option>
         {Object.entries(BANDEIRAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         <option value="nenhuma">Não mostrar</option>
       </select>
     </label>
-    <label>Nome impresso<input name="titular" defaultValue={c.titular || ''} placeholder="opcional, ex: LUCAS F GOMES" maxLength={26} /></label>
     <div className="full"><span className="lbl">Cor do cartão</span>
       <div className="sw">{Object.entries(CORES).map(([k, p]) => (
         <label key={k}><input type="radio" name="cor" value={k} defaultChecked={(c.cor || 'roxo') === k} />
