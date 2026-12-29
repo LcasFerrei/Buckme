@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useDialog } from '../components/Dialog'
 import Icon from '../components/Icon'
@@ -6,7 +6,11 @@ import { useSheet } from '../components/Sheet'
 import { Card, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
 import { corCartao, fatura1, guardadoNoMes, mesEnt, mexeNoSaldo, notaReceber, recebiveis } from '../lib/calc'
 import { TIPO_ENT } from '../lib/constants'
-import { br, dBR, mesAtual, nomeMes, num, R, soma } from '../lib/format'
+import { addM, br, dBR, mesAtual, nomeMes, num, R, soma } from '../lib/format'
+
+// busca sem acento e sem diferença de maiúscula
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const PERIODOS = [['mes', 'Mês'], ['ano', 'Ano'], ['tudo', 'Tudo']]
 
 const VAZIO = { tudo: 'Nada lançado neste mês', entradas: 'Nenhuma entrada neste mês', gastos: 'Nenhum gasto neste mês', movs: 'Nada guardado nas metas neste mês' }
 
@@ -16,15 +20,37 @@ export default function Extrato() {
   const dlg = useDialog()
   const { open } = useSheet()
   const [mes, setMes] = useState(mesAtual), [ver, setVer] = useState('tudo')
+  const [busca, setBusca] = useState(''), [periodo, setPeriodo] = useState('mes'), [cat, setCat] = useState(''), [onde, setOnde] = useState('')
+  const filtrando = !!(busca.trim() || cat || onde || periodo !== 'mes')
+  const limpar = () => { setBusca(''); setCat(''); setOnde(''); setPeriodo('mes') }
 
-  const ent = S.entradas.filter(x => mesEnt(x) === mes)
-  const gas = S.gastos.filter(x => x.data.slice(0, 7) === mes)
-  const mov = S.movs.filter(x => x.data.slice(0, 7) === mes), guardado = guardadoNoMes(S, mes)
+  // período: o mês escolhido, o ano dele ou tudo
+  const ano = mes.slice(0, 4)
+  const noPeriodo = m => periodo === 'tudo' || (periodo === 'ano' ? m.slice(0, 4) === ano : m === mes)
+  const ent = S.entradas.filter(x => noPeriodo(mesEnt(x)))
+  const gas = S.gastos.filter(x => noPeriodo(x.data.slice(0, 7)))
+  const mov = S.movs.filter(x => noPeriodo(x.data.slice(0, 7))), guardado = periodo === 'mes' ? guardadoNoMes(S, mes) : -soma(mov.filter(mexeNoSaldo))
   // `deFatura` é resto de fatura que passou pra outra, não uma compra nova
-  const comp = S.compras.filter(x => !x.deFatura && x.data.slice(0, 7) === mes).reverse()
+  const comp = S.compras.filter(x => !x.deFatura && noPeriodo(x.data.slice(0, 7))).reverse()
+
+  const cats = useMemo(() => [...new Set([...S.gastos, ...S.compras].map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [S.gastos, S.compras])
+  const termo = norm(busca.trim()), valorBusca = num(busca)
+  const nomeCartao = id => S.cartoes.find(c => c.id === id)?.nome || ''
+  const nomeMeta = id => S.caixinhas.find(c => c.id === id)?.nome || ''
+  const bate = x => {
+    if (!termo) return true
+    const txt = norm([x.desc, x.cat, x.c === 'entradas' && TIPO_ENT[x.tipo], x.c === 'compras' && nomeCartao(x.cartao), x.c === 'movs' && (nomeMeta(x.cx) || x.nome), dBR(x.data)].filter(Boolean).join(' '))
+    return termo.split(/\s+/).every(p => txt.includes(p)) || (valorBusca > 0 && Math.abs(Math.abs(x.valor) - valorBusca) < .005)
+  }
   const lista = [...ent.map(x => ({ ...x, c: 'entradas' })), ...gas.map(x => ({ ...x, c: 'gastos' })), ...comp.map(x => ({ ...x, c: 'compras' })), ...mov.map(x => ({ ...x, c: 'movs' }))]
     .filter(x => ver === 'tudo' || x.c === ver || (ver === 'gastos' && x.c === 'compras'))
+    .filter(x => !cat || ((x.c === 'gastos' || x.c === 'compras') && x.cat === cat))
+    .filter(x => !onde || (onde === 'dinheiro' ? x.c === 'gastos' : x.c === 'compras' && x.cartao === onde))
+    .filter(bate)
     .sort((a, b) => b.data.localeCompare(a.data))
+  const [limite, setLimite] = useState(150)
+  const visiveis = lista.slice(0, limite)
+  const totEnt = soma(lista.filter(x => x.c === 'entradas')), totSai = soma(lista.filter(x => x.c === 'gastos' || x.c === 'compras'))
   const recs = recebiveis(S, mes)
   const editar = x => open({ entradas: 'entrada', gastos: 'gasto', compras: 'compra' }[x.c], { x: S[x.c].find(y => y.id === x.id) })
   const editarMov = async x => {
@@ -57,12 +83,17 @@ export default function Extrato() {
   }
 
   return <>
-    <MonthNav mes={mes} setMes={setMes} />
+    {periodo === 'mes' ? <MonthNav mes={mes} setMes={setMes} />
+      : periodo === 'ano' ? <div className="mnav">
+        <button className="x" onClick={() => setMes(addM(mes, -12))} aria-label="Ano anterior"><Icon n="left" s={20} /></button>
+        <b>Ano de {ano}</b>
+        <button className="x" onClick={() => setMes(addM(mes, 12))} aria-label="Próximo ano"><Icon n="right" s={20} /></button>
+      </div> : <div className="mnav"><b>Todo o período</b></div>}
     <div className="split-view">
     <div className="col-side">
     <div className="grid2" style={{ marginTop: 0 }}>
-      <Mini label="Entradas" cls="pos">{R(soma(ent))}</Mini>
-      <Mini label="Gastos do dia a dia" cls="neg">{R(soma(gas))}</Mini>
+      <Mini label={periodo === 'mes' ? 'Entradas' : `Entradas · ${periodo === 'ano' ? ano : 'tudo'}`} cls="pos">{R(soma(ent))}</Mini>
+      <Mini label={periodo === 'mes' ? 'Gastos do dia a dia' : `Gastos · ${periodo === 'ano' ? ano : 'tudo'}`} cls="neg">{R(soma(gas))}</Mini>
       {comp.length > 0 && <div className="full-col"><Mini label="Lançado no cartão · sai do saldo quando pagar a fatura" cls="warn">{R(soma(comp))}</Mini></div>}
       {Math.abs(guardado) > .004 && <div className="full-col"><Mini label={guardado > 0 ? 'Foi pras metas' : 'Voltou das metas'} cls="meta-cor">{R(Math.abs(guardado))}</Mini></div>}
     </div>
@@ -72,9 +103,31 @@ export default function Extrato() {
     </div>
     </div>
     <div className="col-main">
+    <div className="ext-filtros">
+      <label className="ext-busca"><Icon n="search" s={17} />
+        <input value={busca} onChange={e => { setBusca(e.target.value); setLimite(150) }} placeholder="Buscar: ifood, mercado, 45,90, Nubank…" aria-label="Buscar no extrato" />
+        {busca && <button className="x" onClick={() => setBusca('')} aria-label="Limpar busca"><Icon n="x" s={15} /></button>}
+      </label>
+      <div className="ext-sel">
+        <div className="seg ext-per">{PERIODOS.map(([v, l]) => <button key={v} className={periodo === v ? 'on' : ''} onClick={() => setPeriodo(v)}>{l}</button>)}</div>
+        <select value={cat} onChange={e => setCat(e.target.value)} aria-label="Categoria" className={cat ? 'on' : ''}>
+          <option value="">Todas as categorias</option>{cats.map(c => <option key={c}>{c}</option>)}
+        </select>
+        <select value={onde} onChange={e => setOnde(e.target.value)} aria-label="Pago com" className={onde ? 'on' : ''}>
+          <option value="">Dinheiro, Pix e cartões</option><option value="dinheiro">Só dinheiro / Pix / débito</option>
+          {S.cartoes.map(c => <option key={c.id} value={c.id}>Cartão {c.nome}</option>)}
+        </select>
+      </div>
+    </div>
     <Seg value={ver} onChange={setVer} options={[['tudo', 'Tudo'], ['entradas', 'Entradas'], ['gastos', 'Gastos'], ['movs', 'Metas']]} />
+    {filtrando && <div className="ext-res">
+      <span><b>{lista.length}</b> {lista.length === 1 ? 'item' : 'itens'}</span>
+      {totEnt > 0 && <span className="pos">Entrou {R(totEnt)}</span>}
+      {totSai > 0 && <span className="neg">Saiu {R(totSai)}</span>}
+      <button className="add" onClick={limpar}><Icon n="x" s={13} />Limpar filtros</button>
+    </div>}
     <Card title="Movimentações">
-      {lista.length ? lista.map(x => x.c === 'compras' ? <LinhaCompra key={x.id} x={x} cartao={S.cartoes.find(c => c.id === x.cartao)} onEdit={() => editar(x)} onDel={() => del('compras', x.id)} /> : x.c === 'movs' ? <LinhaMeta key={x.id} x={x} meta={S.caixinhas.find(c => c.id === x.cx)?.nome || x.nome || 'meta excluída'} onEdit={() => editarMov(x)} onDel={() => del('movs', x.id)} /> : (
+      {lista.length ? visiveis.map(x => x.c === 'compras' ? <LinhaCompra key={x.id} x={x} cartao={S.cartoes.find(c => c.id === x.cartao)} onEdit={() => editar(x)} onDel={() => del('compras', x.id)} /> : x.c === 'movs' ? <LinhaMeta key={x.id} x={x} meta={S.caixinhas.find(c => c.id === x.cx)?.nome || x.nome || 'meta excluída'} onEdit={() => editarMov(x)} onDel={() => del('movs', x.id)} /> : (
         <div className="row" key={x.id}>
           <span className={'dot ' + (x.c === 'entradas' ? 'in' : 'out')}><Icon n={x.c === 'entradas' ? 'up' : 'down'} s={14} /></span>
           <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}{x.mes && ` · pras contas de ${nomeMes(x.mes).split(' ')[0].toLowerCase()}`}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.conta === 'g' + x.id))}</small>}</div>
@@ -83,7 +136,8 @@ export default function Extrato() {
           {!x.uberId && <IconBtn n="edit" title="Editar" onClick={() => editar(x)} />}
           {x.uberId ? <span className="tag">Uber</span> : <IconBtn n="x" title="Excluir" onClick={() => del(x.c, x.id)} />}
         </div>
-      )) : <Empty>{VAZIO[ver]}</Empty>}
+      )) : <Empty>{filtrando ? (periodo === 'mes' && busca ? <>Nada neste mês. <button className="add" onClick={() => setPeriodo('tudo')}>Buscar em todos os meses</button></> : 'Nada encontrado com esses filtros') : VAZIO[ver]}</Empty>}
+      {lista.length > limite && <button className="s full-w ext-mais" onClick={() => setLimite(limite + 150)}>Mostrar mais ({lista.length - limite})</button>}
     </Card>
     </div>
     </div>

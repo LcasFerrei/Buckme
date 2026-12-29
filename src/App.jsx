@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useStore } from './store'
+import { eventosGoogle } from './lib/agenda'
+import { sincronizarGoogle, useGoogle } from './lib/google'
+import { hoje } from './lib/format'
 import { caminho, lerRota } from './lib/rota'
 import Icon from './components/Icon'
 import Logo from './components/Logo'
@@ -11,13 +15,14 @@ import Uber from './views/Uber'
 import Metas from './views/Metas'
 import Moto from './views/Moto'
 import Ajustes from './views/Ajustes'
+import Agenda from './views/Agenda'
 
-const VIEWS = { inicio: Inicio, extrato: Extrato, contas: Contas, uber: Uber, metas: Metas, moto: Moto, ajustes: Ajustes }
-const NAV = [['inicio', 'home', 'Início'], ['extrato', 'list', 'Extrato'], ['contas', 'receipt', 'Contas'], ['uber', 'car', 'Uber'], ['metas', 'target', 'Metas'], ['moto', 'moto', 'Moto']]
+const VIEWS = { inicio: Inicio, extrato: Extrato, contas: Contas, uber: Uber, metas: Metas, moto: Moto, agenda: Agenda, ajustes: Ajustes }
+const NAV = [['inicio', 'home', 'Início'], ['extrato', 'list', 'Extrato'], ['contas', 'receipt', 'Contas'], ['agenda', 'calendar', 'Agenda'], ['uber', 'car', 'Uber'], ['metas', 'target', 'Metas'], ['moto', 'moto', 'Moto']]
 const TITULOS = {
   inicio: ['Visão geral', 'Quanto você tem hoje'], extrato: ['Extrato', 'Entradas e gastos do dia a dia'],
   contas: ['Contas', 'Contas do mês, futuras, cartões e empréstimos'], uber: ['Uber', 'Ganhos extras e pra onde vai o lucro'],
-  metas: ['Metas', 'Projetos e caixinhas'], moto: ['Moto', 'Quilometragem e manutenção'], ajustes: ['Ajustes', 'Salário, distribuição e backup'],
+  agenda: ['Agenda', 'Eventos, contas e datas do mês num só lugar'], metas: ['Metas', 'Projetos e caixinhas'], moto: ['Moto', 'Quilometragem e manutenção'], ajustes: ['Ajustes', 'Salário, distribuição e backup'],
 }
 
 export default function App() {
@@ -42,6 +47,15 @@ function Shell() {
     addEventListener('popstate', voltar)
     return () => removeEventListener('popstate', voltar)
   }, [])
+  // Google Agenda vinculado: alguns segundos depois de mudar algo da agenda ou das contas, manda pro Google (só o que mudou)
+  const { S } = useStore()
+  const g = useGoogle()
+  const paraGoogle = useMemo(() => g?.vinculado ? JSON.stringify(eventosGoogle(S, hoje())) : '', [S, g?.vinculado])
+  useEffect(() => {
+    if (!paraGoogle) return
+    const t = setTimeout(() => sincronizarGoogle(JSON.parse(paraGoogle)), 6000)
+    return () => clearTimeout(t)
+  }, [paraGoogle])
   const View = VIEWS[route.tab]
   const [titulo, sub] = TITULOS[route.tab]
 

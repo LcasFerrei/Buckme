@@ -1,9 +1,12 @@
 /**
  * API do Buckme (Cloudflare Worker + D1). O site estático é servido pela própria Cloudflare.
  * Secrets: SENHA (a do login) e CHAVE_SESSAO (assina o cookie; trocar qualquer uma desloga todo mundo).
+ * Opcionais: GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET (vincular o Google Agenda, ver worker/google.js).
  */
 
 import { ErroDica, pedirDica } from './dica.js'
+import { pushConfigurado, rodarAvisos, rotaPush } from './push.js'
+import { callback, conectar, desvincular, googleConfigurado, sincronizar, status as statusGoogle } from './google.js'
 
 const DIAS = 60
 const MAX_TENTATIVAS = 10
@@ -79,17 +82,31 @@ export default {
     try {
       if (!env.SENHA || !env.CHAVE_SESSAO) return json({ erro: 'Faltam os secrets SENHA e CHAVE_SESSAO' }, 500)
       if (rota === 'POST /api/login') return await login(req, env)
+      // volta do Google: chega sem o cookie (SameSite), por isso a checagem é pelo `state` assinado
+      if (rota === 'GET /api/google/callback') return googleConfigurado(env) ? await callback(req, env, chave) : json({ erro: 'Google não configurado' }, 404)
       if (rota === 'POST /api/sair') return json({ ok: true }, 200, { 'Set-Cookie': cookie(req, '', 0) })
       if (!await logado(req, env)) return json({ erro: 'Entre com a senha' }, 401)
       if (rota === 'GET /api/dados') return json(await ler(env))
       if (rota === 'GET /api/dica') return json({ configurado: !!env.ANTHROPIC_API_KEY })
       if (rota === 'POST /api/dica') return json(await pedirDica(req, env))
       if (rota === 'PUT /api/dados') return await gravar(req, env)
+      if (rota.includes(' /api/push/')) { const r = await rotaPush(rota, req, env, json); if (r) return r }
+      if (rota.includes(' /api/google/')) {
+        if (rota === 'GET /api/google/status') return json(await statusGoogle(env))
+        if (!googleConfigurado(env)) return json({ erro: 'Faltam os secrets GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET' }, 501)
+        if (rota === 'GET /api/google/conectar') return await conectar(req, env, chave)
+        if (rota === 'POST /api/google/desvincular') return json(await desvincular(env))
+        if (rota === 'POST /api/google/sincronizar') { const r = await sincronizar(req, env); return json(r.corpo, r.status) }
+      }
       return json({ erro: 'Não encontrado' }, 404)
     } catch (e) {
       if (e instanceof ErroDica) return json({ erro: e.message }, e.status)
       console.error(e)
       return json({ erro: 'Erro no servidor' }, 500)
     }
+  },
+  // a cada 15 min: resumo do dia na hora escolhida e lembrete 1 hora antes dos eventos
+  async scheduled(evento, env, ctx) {
+    if (pushConfigurado(env)) ctx.waitUntil(rodarAvisos(env, new Date(evento.scheduledTime)))
   },
 }

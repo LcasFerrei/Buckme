@@ -9,13 +9,14 @@ import ParcelasEmp from './ParcelasEmp'
 import UberForm from './UberForm'
 import { IdeiaForm, ProjetoForm } from './MetasForms'
 import { KmForm, MotoItemForm } from './MotoForms'
+import { EventoForm } from './AgendaForms'
 
 /** Todos os painéis que o botão "+" e os atalhos podem abrir. */
 export const FORMS = {
   menu: { title: 'O que você quer lançar?', C: QuickMenu },
   entrada: { title: p => (p.x ? 'Editar entrada' : 'Nova entrada'), C: EntradaForm },
   gasto: { title: p => (p.x ? 'Editar gasto' : 'Novo gasto'), C: GastoForm },
-  conta: { title: 'Nova conta', C: ContaForm },
+  conta: { title: p => (p.data ? 'Novo pagamento' : 'Nova conta'), C: ContaForm },
   futura: { title: p => (p.c ? 'Editar conta' : 'Conta futura'), C: FuturaForm },
   serie: { title: 'Editar série', C: SerieForm },
   emprestimo: { title: p => (p.e ? 'Editar empréstimo' : 'Novo empréstimo'), C: EmprestimoForm },
@@ -31,4 +32,5 @@ export const FORMS = {
   ideia: { title: 'Nova ideia', C: IdeiaForm },
   km: { title: 'Atualizar km da moto', C: KmForm },
   motoItem: { title: 'Novo item de manutenção', C: MotoItemForm },
+  evento: { title: p => (p.ev ? 'Editar evento' : 'Novo evento'), C: EventoForm },
 }

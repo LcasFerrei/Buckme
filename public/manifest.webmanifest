@@ -1,0 +1,16 @@
+{
+  "name": "Buckme",
+  "short_name": "Buckme",
+  "description": "Suas finanças: contas, cartões, Uber, metas e agenda.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0620",
+  "theme_color": "#0d0620",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

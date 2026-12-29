@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import Icon from '../components/Icon'
 import { useDialog } from '../components/Dialog'
 import { Card } from '../components/ui'
 import { estadoInicial, migrar } from '../lib/state'
-import { br, formData, hoje, num } from '../lib/format'
+import { br, dBR, formData, hoje, num } from '../lib/format'
+import { eventosGoogle } from '../lib/agenda'
+import { ativarPush, desativarPush, estadoPush, precisaInstalar, pushSuportado, salvarPrefsPush, testarPush } from '../lib/push'
+import { atualizarGoogle, conectarGoogle, desvincularGoogle, sincronizarGoogle, useGoogle } from '../lib/google'
 
 const STATUS = { ok: 'Tudo salvo na nuvem.', salvando: 'Salvando…', carregando: 'Carregando…', offline: 'Sem conexão com a nuvem. O que você mudar fica salvo neste aparelho e sobe depois.' }
 
@@ -70,7 +73,10 @@ export default function Ajustes({ go }) {
         <button className="b full">Salvar</button>
       </form>
     </Card>
-
+    <div className="aj-duo">
+      <AvisosCard />
+      <GoogleCard />
+    </div>
     </div>
     <div className="col-side">
     <Card>
@@ -90,4 +96,119 @@ export default function Ajustes({ go }) {
     </Card>
     </div>
   </div>
+}
+
+const VOLTA_GOOGLE = {
+  cancelado: ['Vínculo cancelado', 'Você fechou a tela do Google antes de permitir. Dá pra tentar de novo quando quiser.'],
+  invalido: ['O pedido expirou', 'Demorou mais de 10 minutos ou o link não era deste site. Clique em vincular de novo.'],
+  'sem-permissao': ['Faltou a permissão da agenda', 'Na tela do Google, deixe marcada a opção de criar e editar agendas do app.'],
+  erro: ['O Google não completou o vínculo', 'Tente de novo em instantes. Se continuar, confira o ID do cliente e o endereço de retorno no Google Cloud.'],
+}
+const quando = iso => iso ? `${dBR(iso.slice(0, 10))} às ${new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'ainda não'
+
+const LogoG = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+  </svg>
+)
+
+/** Vincular a conta do Google: a agenda e as contas em aberto vão pra uma agenda "Buckme" no Google Agenda. */
+function GoogleCard() {
+  const { S, toast } = useStore()
+  const dlg = useDialog()
+  const g = useGoogle()
+  const [enviando, setEnviando] = useState(false)
+
+  const enviar = async () => {
+    setEnviando(true)
+    const r = await sincronizarGoogle(eventosGoogle(S, hoje()))
+    setEnviando(false)
+    if (r.erro) dlg.avisar({ titulo: 'Não deu pra enviar tudo', texto: r.erro, icone: 'alert' })
+    else toast(r.enviados || r.apagados ? `Google Agenda atualizado (${r.enviados} enviado(s), ${r.apagados} removido(s))` : 'Google Agenda já estava em dia')
+  }
+  // volta da tela do Google: /ajustes?google=ok|cancelado|...
+  useEffect(() => {
+    const v = new URLSearchParams(location.search).get('google')
+    if (!v) return
+    history.replaceState(null, '', '/ajustes')
+    if (v === 'ok') atualizarGoogle().then(e => { if (e?.vinculado) { toast('Conta do Google vinculada'); enviar() } })
+    else if (VOLTA_GOOGLE[v]) dlg.avisar({ titulo: VOLTA_GOOGLE[v][0], texto: VOLTA_GOOGLE[v][1], icone: 'alert' })
+  }, [])
+
+  const desvincular = async () => {
+    if (!await dlg.confirmar({ titulo: 'Desvincular o Google?', texto: 'A agenda "Buckme" é apagada do seu Google Agenda e o Buckme perde o acesso. Suas outras agendas não são tocadas, e nada some do Buckme.', ok: 'Desvincular', perigo: true, icone: 'alert' })) return
+    toast(await desvincularGoogle() ? 'Google desvinculado' : 'Não deu pra desvincular agora')
+  }
+
+  return <Card className="google-card">
+    <h2>Google Agenda</h2>
+    {g?.vinculado ? <>
+      <div className="gg-conta"><LogoG /><div className="grow"><b>{g.email || 'Conta vinculada'}</b><small>Vinculada desde {dBR(g.desde.slice(0, 10))}</small></div><span className="tag">Ativo</span></div>
+      <p className="mut gg-txt">Seus eventos e as contas em aberto dos próximos 12 meses vão pra agenda <b>Buckme</b> no Google, com aviso na véspera. Mudou algo aqui, atualiza lá sozinho. Última atualização: {quando(g.ultimo)}.</p>
+      <div className="btns">
+        <button className="s" onClick={enviar} disabled={enviando}><Icon n="upload" s={15} /> {enviando ? 'Enviando…' : 'Sincronizar agora'}</button>
+        <button className="s danger" onClick={desvincular}>Desvincular</button>
+      </div>
+    </> : <>
+      <p className="mut gg-txt">Vincule sua conta pra ver no Google Agenda (e no celular) seus eventos e as contas a pagar. O Buckme cria uma agenda própria, <b>Buckme</b>, e só mexe nela.</p>
+      <button className="gg-btn" onClick={conectarGoogle} disabled={!g?.configurado}><LogoG /> Vincular conta do Google</button>
+      {g && !g.configurado && <small className="mut gg-aviso">Falta ligar o acesso ao Google no servidor (ID do cliente e chave secreta do Google Cloud). Depois disso o botão funciona.</small>}
+      {!g && <small className="mut gg-aviso">Disponível no site publicado (precisa do servidor do Buckme).</small>}
+    </>}
+  </Card>
+}
+
+/** Avisos no celular: contas vencendo/atrasadas e eventos, mesmo com o app fechado. Vale por aparelho. */
+function AvisosCard() {
+  const { toast } = useStore()
+  const dlg = useDialog()
+  const [e, setE] = useState(null) // estado do servidor e deste aparelho
+  const [prefs, setPrefs] = useState({ contas: true, eventos: true, hora: 8 })
+  const [ocupado, setOcupado] = useState(false)
+  const carregar = () => estadoPush().then(x => { setE(x); if (x.prefs) setPrefs(p => ({ ...p, ...x.prefs })) })
+  useEffect(() => { carregar() }, [])
+
+  const ativar = async () => {
+    setOcupado(true)
+    const r = await ativarPush(e.chave, prefs).catch(() => ({ erro: 'servidor' }))
+    setOcupado(false)
+    if (r.erro === 'permissao') return dlg.avisar({ titulo: 'Avisos bloqueados', icone: 'alert', texto: 'O navegador não deixou mostrar avisos. Libere nas configurações do site (cadeado ao lado do endereço › Notificações › Permitir) e tente de novo.' })
+    if (r.erro) return dlg.avisar({ titulo: 'Não deu pra ativar', texto: 'O servidor não respondeu. Tente de novo em instantes.', icone: 'alert' })
+    toast('Avisos ligados neste aparelho'); carregar()
+  }
+  const mudar = async (k, v) => {
+    const p = { ...prefs, [k]: v }
+    setPrefs(p)
+    if (e?.inscrito && !await salvarPrefsPush(p)) toast('Não salvou. Tente de novo.')
+  }
+  const testar = async () => { const erro = await testarPush(); erro ? dlg.avisar({ titulo: 'O teste não chegou', texto: erro, icone: 'alert' }) : toast('Aviso de teste enviado') }
+  const desativar = async () => { await desativarPush(); toast('Avisos desligados neste aparelho'); carregar() }
+
+  const HORAS = Array.from({ length: 18 }, (_, i) => i + 5)
+  return <Card className="avisos-card">
+    <h2>Avisos no celular</h2>
+    {!e ? <p className="mut gg-txt">Verificando…</p>
+      : !pushSuportado() ? <p className="mut gg-txt">Este navegador não recebe avisos. No celular, use o Chrome (Android) ou o Safari com o Buckme na Tela de Início (iPhone).</p>
+      : precisaInstalar() ? <p className="mut gg-txt">No iPhone, os avisos só funcionam com o Buckme instalado: toque em <b>Compartilhar</b> › <b>Adicionar à Tela de Início</b>, abra pelo ícone e volte aqui.</p>
+      : e.servidor === null ? <p className="mut gg-txt">Disponível no site publicado (precisa do servidor do Buckme).</p>
+      : !e.servidor ? <p className="mut gg-txt">Falta ligar os avisos no servidor (chaves de push). Depois disso o botão aparece aqui.</p>
+      : <>
+        <p className="mut gg-txt">{e.inscrito ? 'Ligados neste aparelho. Chegam mesmo com o Buckme fechado.' : 'Receba no celular as contas que vencem, as atrasadas e os seus eventos, mesmo com o Buckme fechado.'}</p>
+        <div className="av-ops">
+          <label className="inline"><input type="checkbox" checked={prefs.contas} onChange={x => mudar('contas', x.target.checked)} />Contas vencendo hoje e amanhã, e atrasadas</label>
+          <label className="inline"><input type="checkbox" checked={prefs.eventos} onChange={x => mudar('eventos', x.target.checked)} />Eventos do dia, e 1 hora antes de cada um</label>
+          <label className="inline av-hora">Resumo do dia às
+            <select value={prefs.hora} onChange={x => mudar('hora', +x.target.value)}>{HORAS.map(h => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
+          </label>
+        </div>
+        {e.inscrito ? <div className="btns">
+          <button className="s" onClick={testar}><Icon n="bell" s={15} /> Mandar teste</button>
+          <button className="s danger" onClick={desativar}>Desligar neste aparelho</button>
+        </div> : <button className="b full-w" onClick={ativar} disabled={ocupado}><Icon n="bell" s={16} /> {ocupado ? 'Ativando…' : 'Ativar avisos neste aparelho'}</button>}
+        {e.permissao === 'denied' && !e.inscrito && <small className="mut gg-aviso">Os avisos estão bloqueados neste navegador. Libere em Configurações do site › Notificações.</small>}
+      </>}
+  </Card>
 }

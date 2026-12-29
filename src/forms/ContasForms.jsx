@@ -5,10 +5,10 @@ import { CAT_CONTA } from '../lib/constants'
 import { addDias, addM, br, dBR, diaMes, diaSemana, formData, hoje, mesAtual, mesCurto, num, R, uid } from '../lib/format'
 import Divisao, { lerDivisao } from './Divisao'
 
-export function ContaForm({ close }) {
+export function ContaForm({ data, close }) {
   const { update, toast } = useStore()
   const [valor, setValor] = useState(''), [dv, setDv] = useState(null)
-  const [tipo, setTipo] = useState('fixa'), [venc, setVenc] = useState(hoje), [semanas, setSemanas] = useState('52')
+  const [tipo, setTipo] = useState(data ? 'unica' : 'fixa'), [venc, setVenc] = useState(data || hoje), [semanas, setSemanas] = useState('52')
   const n = Math.min(260, Math.max(1, parseInt(semanas) || 1)), semanal = tipo === 'semanal' && !!venc
   const salvar = e => {
     const d = formData(e), { div, erro } = lerDivisao(dv, num(d.valor))
