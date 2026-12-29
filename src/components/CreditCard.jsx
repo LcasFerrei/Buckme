@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { useStore } from '../store'
+import BancoLogo from './BancoLogo'
+import { BANCOS, bancoDo, detectarBanco } from '../lib/bancos'
 import { corCartao, faturaAtual, limiteUsado, valorFatura } from '../lib/calc'
 import { dBR, diaMes, R } from '../lib/format'
 import { CORES } from '../lib/constants'
@@ -9,7 +12,10 @@ export default function CreditCard({ c, onClick }) {
   const m = faturaAtual(c, S), v = valorFatura(S, c, m), usado = c.limite ? limiteUsado(S, c) : 0
   return (
     <div className={'cc' + (dk ? ' dk' : '') + (onClick ? ' link' : '')} style={{ background: bg }} onClick={onClick}>
-      <div className="top"><span>{c.nome}</span><span className="chip" /></div>
+      <div className="top">
+        <div className="cc-id"><BancoLogo b={bancoDo(c)} grande /><span>{c.nome}</span></div>
+        <span className="chip" />
+      </div>
       <div className="val">
         <small>Fatura atual · vence {dBR(diaMes(m, c.venc)).slice(0, 5)}</small>
         <b>{R(v)}</b>
@@ -25,8 +31,22 @@ export default function CreditCard({ c, onClick }) {
 
 /** Campos do formulário de cartão (novo ou edição). */
 export function CardFields({ c = {} }) {
+  const [nome, setNome] = useState(c.nome || '')
+  const [banco, setBanco] = useState(c.banco || '')
+  const achado = detectarBanco(nome)
+  const atual = bancoDo({ nome, banco })
   return <>
-    <label className="full">Nome do cartão<input name="nome" defaultValue={c.nome || ''} placeholder="ex: Santander Elite, Nubank" required /></label>
+    <label className="full">Nome do cartão<input name="nome" value={nome} onChange={e => setNome(e.target.value)} placeholder="ex: Santander Elite, Nubank Ultravioleta" required /></label>
+    <div className="full bk-campo">
+      <label>Banco
+        <select name="banco" value={banco} onChange={e => setBanco(e.target.value)}>
+          <option value="">{achado ? `Pelo nome: ${achado.nome}` : 'Reconhecer pelo nome'}</option>
+          {BANCOS.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
+          <option value="nenhum">Sem logo</option>
+        </select>
+      </label>
+      <div className="bk-prev">{atual ? <BancoLogo key={atual.id} b={atual} grande /> : <small className="mut">sem logo</small>}</div>
+    </div>
     <div className="full"><span className="lbl">Cor do cartão</span>
       <div className="sw">{Object.entries(CORES).map(([k, p]) => (
         <label key={k}><input type="radio" name="cor" value={k} defaultChecked={(c.cor || 'roxo') === k} />

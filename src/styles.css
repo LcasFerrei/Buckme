@@ -778,3 +778,21 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .dica-ia ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 10px }
 .dica-ia li b, .dica-ia li span { display: block }
 .dica-ia li span { color: var(--mut) }
+
+/* ============ selo do banco no cartão ============ */
+.cc .top > .cc-id { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.cc-id > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.bk { position: relative; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 7px; flex: none;
+  font-size: 12.5px; font-weight: 800; letter-spacing: -.03em; line-height: 1; text-transform: lowercase; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .28), inset 0 0 0 1px rgba(255, 255, 255, .12) }
+.bk.g { height: 28px; padding: 0 10px; font-size: 15px; border-radius: 8px }
+.bk.up { text-transform: none; letter-spacing: .02em }
+.bk.nu { font-size: 15px; letter-spacing: -.06em; padding: 0 9px }
+.bk.nu.g { font-size: 19px }
+.bk i { position: absolute; left: 9px; right: 9px; bottom: 4px; height: 2px; border-radius: 2px }
+.bk-img { height: 22px; width: auto; flex: none; border-radius: 5px }
+.bk-img.g { height: 28px }
+.bk-campo { display: flex; align-items: flex-end; gap: 12px }
+.bk-campo > label { flex: 1 }
+.bk-prev { height: 46px; display: flex; align-items: center; padding: 0 4px; flex: none }
+.bk.sub { padding-bottom: 5px } .bk i { bottom: 3px }

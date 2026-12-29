@@ -1,0 +1,6 @@
+Logos oficiais dos bancos (opcional)
+
+Coloque aqui o arquivo do logo com o id do banco como nome, em .svg ou .png:
+  nubank.svg, santander.svg, inter.png, caixa.svg ...
+A lista de ids fica em src/lib/bancos.js.
+Sem o arquivo, o cartão mostra o selo com o nome do banco nas cores da marca.
