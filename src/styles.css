@@ -803,3 +803,64 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .bk-placa.g { height: 32px; max-width: 130px; padding: 5px 10px; border-radius: 9px }
 .bk-placa img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block }
 .bk-placa.itau, .bk-placa.nomad { padding: 3px }
+
+/* ============ cartão realista ============ */
+.cc-box { display: flex; flex-direction: column; gap: 10px; max-width: 440px; width: 100% }
+.cc-box.link { cursor: pointer }
+.cc-box.link:hover .cc { transform: translateY(-3px); box-shadow: 0 20px 40px rgba(0, 0, 0, .55) }
+.cc.real { max-width: none; padding: 7% 7.5% 6.5%; border-radius: 16px; transition: transform .18s, box-shadow .18s;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .18) }
+.cc.real::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5 } /* textura */
+.cc.real.preto::before, .cc.real.grafite::before, .cc.real.ultra::before {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 5px) }
+.cc.real.croma::before, .cc.real.dourado::before {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .12) 0 1px, transparent 1px 4px); opacity: .6 }
+.cc.real::after { background: linear-gradient(120deg, rgba(255, 255, 255, .22) 0%, transparent 35%, transparent 70%, rgba(255, 255, 255, .07) 100%) }
+
+.cc-l1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; height: 18%; position: relative; z-index: 1 }
+.cc-logo { height: 100%; display: flex; align-items: center; max-width: 55% }
+.bk-solto { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: left center; display: block }
+.cc-logo.branco .bk-solto { filter: brightness(0) invert(1) }
+.bk-solto.itau, .bk-solto.nomad, .bk-solto.bb { border-radius: 4px }
+.bk-solto.nubank { height: 115% } /* "nu" é baixinho */
+.cc-nome { font-weight: 700; font-size: 17px }
+
+.cc-l2 { display: flex; align-items: center; gap: 6%; position: relative; z-index: 1 }
+.cc-chip { width: 15%; min-width: 38px; height: auto; flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)) }
+.cc.dourado .cc-chip, .cc.croma .cc-chip { filter: sepia(.35) drop-shadow(0 1px 1px rgba(0, 0, 0, .25)) }
+.cc-linha { flex: 1; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .5em; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cc-aprox { width: 7%; min-width: 18px; margin-left: auto; opacity: .85 }
+
+.cc-l3 { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; position: relative; z-index: 1; font-size: 12.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase }
+.cc-tit { opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cc-fim { opacity: .85; white-space: nowrap; font-variant-numeric: tabular-nums }
+.cc.real.croma .cc-tit, .cc.real.croma .cc-linha { color: #5b1a9e }
+
+/* bandeiras */
+.cc-band { flex: none; display: inline-flex; align-items: center; height: 100% }
+.cc-band.mc { position: relative; width: 52px; height: 32px }
+.cc-band.mc i { position: absolute; top: 0; width: 32px; height: 32px; border-radius: 50% }
+.cc-band.mc i:first-child { left: 0; background: #eb001b }
+.cc-band.mc i:last-child { right: 0; background: #f79e1b; mix-blend-mode: hard-light; opacity: .95 }
+.cc-band.visa { font-size: 22px; font-weight: 900; font-style: italic; letter-spacing: -.02em; color: #fff }
+.cc.dk .cc-band.visa { color: #1a1f71 }
+.cc-band.elo { font-size: 24px; font-weight: 800; letter-spacing: -.04em; color: #fff }
+.cc.dk .cc-band.elo { color: #111 }
+.cc-band.amex { font-size: 13px; font-weight: 900; padding: 4px 6px; border: 2px solid currentColor; border-radius: 4px; height: auto }
+.cc-band.hiper { font-size: 13px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: #b3131b; color: #fff; height: auto }
+
+/* faixa da fatura embaixo do cartão */
+.cc-info { padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line) }
+.cc-info > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.cc-info small { color: var(--mut); font-size: 12px }
+.cc-info b { font-size: 18px; font-weight: 800; white-space: nowrap }
+.cc-lim { margin-top: 8px }
+.cc-lim .lim { height: 4px; border-radius: 9px; background: rgba(201, 166, 255, .15); overflow: hidden; margin-bottom: 4px }
+.cc-lim .lim i { display: block; height: 100%; background: var(--ac2); border-radius: 9px }
+.cc-box.link:hover .cc-info { border-color: var(--ac) }
+.cards { align-items: start }
+.cc-wrap .cc-box { max-width: none }
+.cc-wrap .cc.real { padding: 6% 6.5% 5.5% }
+.cc-box.grande .cc-info b { font-size: 24px }
+@media (min-width: 1024px) { .cc-wrap .cc.real .cc-l3 { font-size: 15px } .cc-wrap .cc-linha { font-size: 15px } }
+.bk.solto { height: 100%; min-height: 26px; font-size: 18px; padding: 0 12px; border-radius: 8px } .bk.solto.nu { font-size: 22px }

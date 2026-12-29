@@ -9,7 +9,7 @@ export const CORES_GRAFICO = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d
 export const CORES = {
   roxo: ['Roxo', '#9b2bf0', '#4f0896'],
   ultra: ['Ultravioleta', '#33155a', '#0b0613'],
-  croma: ['Cromado', '#f1f3f6', '#8a9099', 1],
+  croma: ['Cromado', '#e2ddd3', '#9d9584', 1],
   grafite: ['Grafite', '#45464c', '#101114'],
   vermelho: ['Vermelho', '#ef1c24', '#7d0006'],
   preto: ['Preto', '#2a2a2a', '#030303'],

@@ -272,7 +272,7 @@ function CartaoDetalhe({ id, onBack }) {
     </Card>
     </div>
     <div className="col">
-    <div className="o1 cc-wrap"><CreditCard c={c} /></div>
+    <div className="o1 cc-wrap"><CreditCard c={c} grande /></div>
     <Card title="Faturas mês a mês" className="chart o3">
       <FaturaChart c={c} sel={m} onSel={setM} />
     </Card>

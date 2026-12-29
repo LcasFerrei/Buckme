@@ -86,7 +86,7 @@ export function contasPorNome(cs) {
 }
 export const corCartao = c => { const p = CORES[c.cor] || CORES.roxo; return { bg: `linear-gradient(135deg,${p[1]} 0%,${p[2]} 100%)`, dk: !!p[3] } }
 export function lerCartao(d, c) {
-  c.nome = d.nome || c.nome; c.cor = d.cor || 'roxo'; c.banco = d.banco || ''
+  c.nome = d.nome || c.nome; c.cor = d.cor || 'roxo'; c.banco = d.banco || ''; c.bandeira = d.bandeira || ''; c.titular = String(d.titular || '').trim().toUpperCase()
   c.venc = Math.min(31, Math.max(1, parseInt(d.venc) || c.venc || 1))
   let f = parseInt(d.fech); if (!f) { f = c.venc - 7; if (f < 1) f += 30 }
   c.fech = Math.min(31, f); c.limite = num(d.limite); c.final = String(d.final || '').replace(/\D/g, '').slice(-4)

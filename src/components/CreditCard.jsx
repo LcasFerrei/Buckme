@@ -1,30 +1,64 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import BancoLogo from './BancoLogo'
-import { BANCOS, bancoDo, detectarBanco } from '../lib/bancos'
+import { BANCOS, BANDEIRAS, bancoDo, bandeiraDo, COM_LOGO, detectarBanco, LOGO_COM_FUNDO, linhaDo } from '../lib/bancos'
 import { corCartao, faturaAtual, limiteUsado, valorFatura } from '../lib/calc'
 import { dBR, diaMes, R } from '../lib/format'
 import { CORES } from '../lib/constants'
 
-export default function CreditCard({ c, onClick }) {
+/** Chip de contato, prateado. */
+const Chip = () => (
+  <svg className="cc-chip" viewBox="0 0 50 38" aria-hidden="true">
+    <defs><linearGradient id="chipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f4f4" /><stop offset=".5" stopColor="#bdbdbd" /><stop offset="1" stopColor="#e6e6e6" /></linearGradient></defs>
+    <rect x=".5" y=".5" width="49" height="37" rx="7" fill="url(#chipg)" stroke="rgba(0,0,0,.25)" />
+    <path d="M17 .5v11.5H.5M33 .5v11.5h16.5M17 37.5V26H.5M33 37.5V26h16.5M17 12h16v14H17z" fill="none" stroke="rgba(0,0,0,.28)" strokeWidth="1.2" />
+  </svg>
+)
+
+/** Símbolo de pagamento por aproximação. */
+const Aprox = () => (
+  <svg className="cc-aprox" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <path d="M6.5 8.5a5 5 0 0 1 0 7M10 6a9 9 0 0 1 0 12M13.5 3.5a13 13 0 0 1 0 17" />
+  </svg>
+)
+
+/** Bandeira desenhada (formas simples; não usa arquivo). */
+function Bandeira({ id }) {
+  if (id === 'mastercard') return <span className="cc-band mc"><i /><i /></span>
+  if (id === 'visa') return <span className="cc-band visa">VISA</span>
+  if (id === 'elo') return <span className="cc-band elo">elo</span>
+  if (id === 'amex') return <span className="cc-band amex">AMEX</span>
+  if (id === 'hipercard') return <span className="cc-band hiper">Hipercard</span>
+  return null
+}
+
+/** Frente do cartão, o mais perto do real; a fatura fica numa faixa embaixo. */
+export default function CreditCard({ c, onClick, grande }) {
   const { S } = useStore()
   const { bg, dk } = corCartao(c)
+  const b = bancoDo(c), band = bandeiraDo(c), linha = b ? linhaDo(c) : ''
   const m = faturaAtual(c, S), v = valorFatura(S, c, m), usado = c.limite ? limiteUsado(S, c) : 0
+  const logoBranco = !dk && b && COM_LOGO.has(b.id) && !LOGO_COM_FUNDO.has(b.id)
   return (
-    <div className={'cc' + (dk ? ' dk' : '') + (onClick ? ' link' : '')} style={{ background: bg }} onClick={onClick}>
-      <div className="top">
-        <div className="cc-id"><BancoLogo b={bancoDo(c)} grande /><span>{c.nome}</span></div>
-        <span className="chip" />
+    <div className={'cc-box' + (onClick ? ' link' : '') + (grande ? ' grande' : '')} onClick={onClick}>
+      <div className={'cc real ' + (c.cor || 'roxo') + (dk ? ' dk' : '')} style={{ background: bg }}>
+        <div className="cc-l1">
+          {b ? <span className={'cc-logo' + (logoBranco ? ' branco' : '')}><BancoLogo b={b} solto /></span> : <span className="cc-nome">{c.nome}</span>}
+          {band && <Bandeira id={band} />}
+        </div>
+        <div className="cc-l2"><Chip />{linha && <span className="cc-linha">{linha}</span>}<Aprox /></div>
+        <div className="cc-l3">
+          <span className="cc-tit">{c.titular || ''}</span>
+          <span className="cc-fim">{c.final ? `•••• ${c.final}` : ''}</span>
+        </div>
       </div>
-      <div className="val">
-        <small>Fatura atual · vence {dBR(diaMes(m, c.venc)).slice(0, 5)}</small>
-        <b>{R(v)}</b>
-        {c.limite > 0 && <>
+      <div className="cc-info">
+        <div><small>Fatura atual · vence {dBR(diaMes(m, c.venc)).slice(0, 5)} · fecha dia {c.fech}</small><b>{R(v)}</b></div>
+        {c.limite > 0 && <div className="cc-lim">
           <div className="lim"><i style={{ width: `${Math.min(100, usado / c.limite * 100)}%` }} /></div>
-          <small style={{ marginTop: 4 }}>Disponível {R(c.limite - usado)} de {R(c.limite)}</small>
-        </>}
+          <small>Disponível {R(c.limite - usado)} de {R(c.limite)}</small>
+        </div>}
       </div>
-      <div className="bot"><span>{c.final ? `•••• ${c.final}` : ''}</span><span>fecha dia {c.fech}</span></div>
     </div>
   )
 }
@@ -36,7 +70,7 @@ export function CardFields({ c = {} }) {
   const achado = detectarBanco(nome)
   const atual = bancoDo({ nome, banco })
   return <>
-    <label className="full">Nome do cartão<input name="nome" value={nome} onChange={e => setNome(e.target.value)} placeholder="ex: Santander Elite, Nubank Ultravioleta" required /></label>
+    <label className="full">Nome do cartão<input name="nome" value={nome} onChange={e => setNome(e.target.value)} placeholder="ex: Santander Elite, Nubank Croma" required /></label>
     <div className="full bk-campo">
       <label>Banco
         <select name="banco" value={banco} onChange={e => setBanco(e.target.value)}>
@@ -47,6 +81,14 @@ export function CardFields({ c = {} }) {
       </label>
       <div className="bk-prev">{atual ? <BancoLogo key={atual.id} b={atual} grande /> : <small className="mut">sem logo</small>}</div>
     </div>
+    <label>Bandeira
+      <select name="bandeira" defaultValue={c.bandeira || ''}>
+        <option value="">Automática</option>
+        {Object.entries(BANDEIRAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <option value="nenhuma">Não mostrar</option>
+      </select>
+    </label>
+    <label>Nome impresso<input name="titular" defaultValue={c.titular || ''} placeholder="opcional, ex: LUCAS F GOMES" maxLength={26} /></label>
     <div className="full"><span className="lbl">Cor do cartão</span>
       <div className="sw">{Object.entries(CORES).map(([k, p]) => (
         <label key={k}><input type="radio" name="cor" value={k} defaultChecked={(c.cor || 'roxo') === k} />

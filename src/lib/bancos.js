@@ -43,3 +43,30 @@ export const detectarBanco = nome => BANCOS.find(b => b.re.test(nome || '')) || 
 
 /** Banco do cartão: o escolhido no formulário, ou detectado pelo nome. 'nenhum' = sem selo. */
 export const bancoDo = c => c.banco === 'nenhum' ? null : POR_ID[c.banco] || detectarBanco(c.nome)
+
+/** Logos que têm fundo próprio (caixa colorida): não viram brancos no cartão escuro. */
+export const LOGO_COM_FUNDO = new Set(['itau', 'nomad', 'bb'])
+
+export const BANDEIRAS = { mastercard: 'Mastercard', visa: 'Visa', elo: 'Elo', amex: 'American Express', hipercard: 'Hipercard' }
+
+/** Bandeira escolhida, ou adivinhada pelo nome/banco. 'nenhuma' = não mostra. */
+export function bandeiraDo(c) {
+  if (c.bandeira === 'nenhuma') return null
+  if (BANDEIRAS[c.bandeira]) return c.bandeira
+  const n = c.nome || ''
+  if (/\belo\b/i.test(n)) return 'elo'
+  if (/visa/i.test(n)) return 'visa'
+  if (/amex|american/i.test(n)) return 'amex'
+  if (/hiper/i.test(n)) return 'hipercard'
+  if (/master|black|platinum/i.test(n) || bancoDo(c)?.id === 'nubank') return 'mastercard'
+  return null
+}
+
+/** O que sobra do nome depois de tirar o banco: "Santander Elite" -> "ELITE". */
+export function linhaDo(c) {
+  const b = bancoDo(c)
+  let t = (c.nome || '').replace(/cart[aã]o/i, '')
+  if (b) t = t.replace(b.re, '').replace(new RegExp(b.nome, 'i'), '')
+  t = t.replace(/\b(visa|mastercard|master|elo)\b/ig, '').replace(/\s+/g, ' ').trim()
+  return t.length && t.length <= 16 ? t.toUpperCase() : ''
+}
