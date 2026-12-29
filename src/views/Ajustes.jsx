@@ -7,6 +7,7 @@ import { estadoInicial, migrar } from '../lib/state'
 import { br, dBR, formData, hoje, num } from '../lib/format'
 import { eventosGoogle } from '../lib/agenda'
 import { ativarPush, desativarPush, estadoPush, precisaInstalar, pushSuportado, salvarPrefsPush, testarPush } from '../lib/push'
+import { telefoneBonito } from '../lib/conta'
 import { atualizarGoogle, conectarGoogle, desvincularGoogle, sincronizarGoogle, useGoogle } from '../lib/google'
 
 const STATUS = { ok: 'Tudo salvo na nuvem.', salvando: 'Salvando…', carregando: 'Carregando…', offline: 'Sem conexão com a nuvem. O que você mudar fica salvo neste aparelho e sobe depois.' }
@@ -79,11 +80,7 @@ export default function Ajustes({ go }) {
     </div>
     </div>
     <div className="col-side">
-    <Card>
-      <h2>Nuvem</h2>
-      <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>{STATUS[status]}</p>
-      <div className="btns"><button className="s" onClick={sair}>Sair deste aparelho</button></div>
-    </Card>
+    <ContaCard sair={sair} status={status} />
     <Card>
       <h2>Backup</h2>
       <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>Exporte de vez em quando pra ter uma cópia sua, fora da nuvem.</p>
@@ -210,5 +207,49 @@ function AvisosCard() {
         </div> : <button className="b full-w" onClick={ativar} disabled={ocupado}><Icon n="bell" s={16} /> {ocupado ? 'Ativando…' : 'Ativar avisos neste aparelho'}</button>}
         {e.permissao === 'denied' && !e.inscrito && <small className="mut gg-aviso">Os avisos estão bloqueados neste navegador. Libere em Configurações do site › Notificações.</small>}
       </>}
+  </Card>
+}
+
+/** Quem está logado, a nuvem e, se ainda existirem, os dados de antes das contas pra trazer. */
+function ContaCard({ sair, status }) {
+  const { sync, toast } = useStore()
+  const dlg = useDialog()
+  const [eu, setEu] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    fetch('/api/eu').then(r => r.ok ? r.json() : null).then(d => { if (vivo && d) setEu(d) }).catch(() => {})
+    return () => { vivo = false }
+  }, [])
+
+  const trazer = async () => {
+    const r = await dlg.form({
+      titulo: 'Trazer os dados antigos',
+      texto: 'Digite a senha que você usava antes das contas. Os dados de agora nesta conta serão trocados pelos antigos.',
+      campos: [{ name: 'senha', label: 'Senha antiga', tipo: 'password' }], ok: 'Trazer',
+    })
+    if (!r) return
+    const falha = await sync.trazerDadosAntigos(r.senha)
+    if (falha) return dlg.avisar({ titulo: 'Não deu certo', texto: falha, icone: 'alert' })
+    setEu({ ...eu, dadosAntigos: false })
+    toast('Dados antigos trazidos!')
+  }
+
+  const u = eu?.usuario
+  return <Card>
+    <h2>Sua conta</h2>
+    {u && <div className="conta-topo">
+      <span className="conta-av">{(u.nome || '?').trim()[0].toUpperCase()}</span>
+      <div style={{ minWidth: 0 }}>
+        <b>{u.nome}</b>
+        <small>{u.email}</small>
+        {u.telefone && <small>WhatsApp {telefoneBonito(u.telefone)}</small>}
+      </div>
+    </div>}
+    <p className="mut" style={{ margin: '0 0 12px', fontSize: 13 }}>{STATUS[status]}</p>
+    <div className="btns"><button className="s" onClick={sair}>Sair desta conta</button></div>
+    {eu?.dadosAntigos && <div className="conta-antigos">
+      <p>Você já usava o Buckme com a senha única? Traga aqueles dados pra esta conta.</p>
+      <button className="s" onClick={trazer}><Icon n="download" s={15} /> Trazer dados antigos</button>
+    </div>}
   </Card>
 }

@@ -43,7 +43,7 @@ const FORMATO = {
   },
 }
 
-export async function pedirDica(req, env) {
+export async function pedirDica(req, env, uid) {
   if (!env.ANTHROPIC_API_KEY) return { configurado: false }
   const texto = await req.text()
   if (texto.length > MAX_BYTES) throw new ErroDica('Contas demais pra uma dica só.', 413)
@@ -51,14 +51,14 @@ export async function pedirDica(req, env) {
   try { plano = JSON.parse(texto) } catch { /* cai no erro abaixo */ }
   if (!Array.isArray(plano?.contas)) throw new ErroDica('Dados inválidos', 400)
 
-  // usa a tabela das tentativas de login como contador, com uma chave que nunca é um IP
+  // usa a tabela das tentativas de login como contador, um por conta
   const agora = Date.now()
   const { qtd } = await env.DB.prepare(
-    `INSERT INTO tentativas (ip, qtd, expira) VALUES ('dica', 1, ?1)
+    `INSERT INTO tentativas (ip, qtd, expira) VALUES ('dica:' || ?3, 1, ?1)
      ON CONFLICT (ip) DO UPDATE SET
        qtd = CASE WHEN expira < ?2 THEN 1 ELSE qtd + 1 END,
        expira = CASE WHEN expira < ?2 THEN ?1 ELSE expira END
-     RETURNING qtd`).bind(agora + 864e5, agora).first()
+     RETURNING qtd`).bind(agora + 864e5, agora, uid).first()
   if (qtd > POR_DIA) throw new ErroDica(`Você já pediu ${POR_DIA} dicas hoje. Tente amanhã.`, 429)
 
   const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY.trim(), maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_URL && { baseURL: env.ANTHROPIC_URL }) })

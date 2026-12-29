@@ -71,34 +71,35 @@ function lerPrefs(p = {}) {
 }
 const ENDPOINT = /^https:\/\/[^\s]{10,900}$/
 
-export async function rotaPush(rota, req, env, json) {
+export async function rotaPush(rota, req, env, json, uid) {
   if (rota === 'GET /api/push/chave') return json({ configurado: pushConfigurado(env), chave: env.VAPID_PUBLICA || null })
   if (!pushConfigurado(env)) return json({ erro: 'Faltam os secrets VAPID_PUBLICA e VAPID_PRIVADA' }, 501)
   const b = await req.json().catch(() => ({}))
   if (rota === 'POST /api/push/inscrever') {
     const s = b.inscricao
     if (!ENDPOINT.test(s?.endpoint || '') || !s.keys?.p256dh || !s.keys?.auth || s.keys.p256dh.length > 200 || s.keys.auth.length > 100) return json({ erro: 'Inscrição inválida' }, 400)
-    await env.DB.prepare(`INSERT INTO push (endpoint, p256dh, auth, prefs, criado) VALUES (?1, ?2, ?3, ?4, ?5)
-      ON CONFLICT (endpoint) DO UPDATE SET p256dh = ?2, auth = ?3, prefs = ?4`)
-      .bind(s.endpoint, s.keys.p256dh, s.keys.auth, JSON.stringify(lerPrefs(b.prefs)), new Date().toISOString()).run()
+    // o aparelho passa a ser de quem está logado (se trocou de conta, a outra para de receber aqui)
+    await env.DB.prepare(`INSERT INTO push (endpoint, p256dh, auth, prefs, criado, usuario_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+      ON CONFLICT (endpoint) DO UPDATE SET p256dh = ?2, auth = ?3, prefs = ?4, usuario_id = ?6, ultimo_resumo = NULL`)
+      .bind(s.endpoint, s.keys.p256dh, s.keys.auth, JSON.stringify(lerPrefs(b.prefs)), new Date().toISOString(), uid).run()
     return json({ ok: true })
   }
   if (rota === 'POST /api/push/prefs') {
     if (!ENDPOINT.test(b.endpoint || '')) return json({ erro: 'Aparelho inválido' }, 400)
-    const r = await env.DB.prepare('UPDATE push SET prefs = ?2 WHERE endpoint = ?1').bind(b.endpoint, JSON.stringify(lerPrefs(b.prefs))).run()
+    const r = await env.DB.prepare('UPDATE push SET prefs = ?2 WHERE endpoint = ?1 AND usuario_id = ?3').bind(b.endpoint, JSON.stringify(lerPrefs(b.prefs)), uid).run()
     return json({ ok: true, achou: r.meta.changes > 0 })
   }
   if (rota === 'POST /api/push/status') {
-    const l = ENDPOINT.test(b.endpoint || '') ? await env.DB.prepare('SELECT prefs FROM push WHERE endpoint = ?1').bind(b.endpoint).first() : null
-    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM push').first()
+    const l = ENDPOINT.test(b.endpoint || '') ? await env.DB.prepare('SELECT prefs FROM push WHERE endpoint = ?1 AND usuario_id = ?2').bind(b.endpoint, uid).first() : null
+    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM push WHERE usuario_id = ?1').bind(uid).first()
     return json({ inscrito: !!l, prefs: l ? JSON.parse(l.prefs) : null, aparelhos: n })
   }
   if (rota === 'POST /api/push/sair') {
-    await env.DB.prepare('DELETE FROM push WHERE endpoint = ?1').bind(String(b.endpoint || '')).run()
+    await env.DB.prepare('DELETE FROM push WHERE endpoint = ?1 AND usuario_id = ?2').bind(String(b.endpoint || ''), uid).run()
     return json({ ok: true })
   }
   if (rota === 'POST /api/push/testar') {
-    const l = await env.DB.prepare('SELECT * FROM push WHERE endpoint = ?1').bind(String(b.endpoint || '')).first()
+    const l = await env.DB.prepare('SELECT * FROM push WHERE endpoint = ?1 AND usuario_id = ?2').bind(String(b.endpoint || ''), uid).first()
     if (!l) return json({ erro: 'Este aparelho não está com os avisos ligados' }, 404)
     const st = await enviar(env, l, { title: 'Buckme', body: 'Avisos funcionando! É assim que as contas e os eventos vão chegar.', tag: 'teste', url: '/ajustes' }, 600)
     return st < 300 ? json({ ok: true }) : json({ erro: `O serviço de avisos do navegador recusou (${st})` }, 502)
@@ -155,22 +156,29 @@ export function eventosEmUmaHora(S, dia, min) {
 /** Chamado pelo cron. */
 export async function rodarAvisos(env, quando = new Date()) {
   if (!pushConfigurado(env)) return
-  const insc = (await env.DB.prepare('SELECT * FROM push').all()).results
+  const insc = (await env.DB.prepare('SELECT * FROM push WHERE usuario_id IS NOT NULL').all()).results
   if (!insc.length) return
-  const l = await env.DB.prepare('SELECT json FROM dados WHERE id = 1').first()
-  if (!l?.json) return
-  const S = migrar(JSON.parse(l.json))
+  // os dados de todo mundo que tem aparelho com aviso, numa consulta só
+  const linhas = (await env.DB.prepare(
+    'SELECT usuario_id, json FROM dados_usuario WHERE json IS NOT NULL AND usuario_id IN (SELECT DISTINCT usuario_id FROM push)').all()).results
+  const dados = new Map(linhas.map(l => [l.usuario_id, l.json]))
+  const estados = new Map()
+  const resumidos = []
   for (const i of insc) {
+    if (!dados.has(i.usuario_id)) continue
+    if (!estados.has(i.usuario_id)) estados.set(i.usuario_id, migrar(JSON.parse(dados.get(i.usuario_id))))
+    const S = estados.get(i.usuario_id)
     const prefs = lerPrefs(JSON.parse(i.prefs)), { dia, min } = agoraEm(prefs.tz, quando)
     const msgs = prefs.eventos ? eventosEmUmaHora(S, dia, min) : []
     // resumo: primeira rodada a partir da hora escolhida (e só uma vez por dia)
     if (min >= prefs.hora * 60 && min < prefs.hora * 60 + 60 && i.ultimo_resumo !== dia) {
       const r = resumoDoDia(S, dia, prefs)
-      await env.DB.prepare('UPDATE push SET ultimo_resumo = ?2 WHERE endpoint = ?1').bind(i.endpoint, dia).run()
+      resumidos.push(env.DB.prepare('UPDATE push SET ultimo_resumo = ?2 WHERE endpoint = ?1').bind(i.endpoint, dia))
       if (r) msgs.unshift(r)
     }
     for (const m of msgs) {
       try { if (await enviar(env, i, m) >= 400) break } catch (e) { console.error('push', e); break }
     }
   }
+  if (resumidos.length) await env.DB.batch(resumidos)
 }

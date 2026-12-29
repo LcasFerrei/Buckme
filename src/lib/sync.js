@@ -21,17 +21,23 @@ const temDados = S => semIds(S) !== semIds(estadoInicial())
 export function criarSync({ ler, aplicar, avisar }) {
   let meta = null // { versao, sujo }: última versão da nuvem que este aparelho conhece, e se há algo por enviar
   try { meta = JSON.parse(localStorage.getItem(KEY_SYNC)) } catch { /* começa do zero */ }
-  let status = 'carregando', ocupado = false, timer, remoto = null
+  let status = 'carregando', ocupado = false, timer, remoto = null, uid = meta?.uid ?? null
   let enviados = [] // envios sem confirmação: a resposta pode ter se perdido depois de a nuvem salvar
 
   const setStatus = s => { status = s; avisar(s) }
-  const setMeta = m => { meta = m; localStorage.setItem(KEY_SYNC, JSON.stringify(m)) }
+  // `uid`: de qual conta são os dados deste aparelho (sem ele, são de antes das contas)
+  const setMeta = m => { meta = { ...m, uid }; localStorage.setItem(KEY_SYNC, JSON.stringify(meta)) }
   const agendar = ms => { clearTimeout(timer); timer = setTimeout(sincronizar, ms) }
 
   const usarNuvem = r => { aplicar(migrar(r.dados)); setMeta({ versao: r.versao, sujo: false }) }
 
   /** Compara com o que veio da nuvem. Devolve false se precisa perguntar pra pessoa. */
   function conciliar(r) {
+    if (r.uid && r.uid !== uid) {
+      // os dados guardados aqui são de outra conta: não mistura, fica com os da conta que entrou
+      if (meta?.uid) { aplicar(estadoInicial()); meta = null; enviados = [] }
+      uid = r.uid
+    }
     if (!r.dados) { setMeta({ versao: r.versao, sujo: true }); return true } // nuvem vazia: sobe o que tem aqui
     if (meta ? !meta.sujo : !temDados(ler())) {
       if (meta?.versao !== r.versao) usarNuvem(r)
@@ -82,6 +88,19 @@ export function criarSync({ ler, aplicar, avisar }) {
     }
   }
 
+  async function abrir(rota, corpo) {
+    try {
+      const r = await api('POST', rota, corpo)
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}))
+        return { erro: d.erro || 'Não deu certo. Tente de novo.', campo: d.campo }
+      }
+    } catch { return { erro: 'Sem conexão com o servidor.' } }
+    setStatus('carregando')
+    sincronizar()
+    return null
+  }
+
   const aoVoltar = () => { if (document.visibilityState === 'visible' || meta?.sujo) sincronizar() }
 
   return {
@@ -104,14 +123,22 @@ export function criarSync({ ler, aplicar, avisar }) {
       agendar(800)
     },
 
-    /** Devolve null se entrou, ou a mensagem de erro. */
-    async entrar(senha) {
+    /** Entra numa conta que já existe. Devolve null se deu certo, ou { erro, campo }. */
+    entrar: (login, senha) => abrir('entrar', { login, senha }),
+
+    /** Cria a conta ({ nome, email, telefone, senha }) e já entra. Devolve null ou { erro, campo }. */
+    cadastrar: campos => abrir('cadastro', campos),
+
+    /** Traz pra esta conta os dados de antes das contas (os da senha única). Devolve null ou a mensagem de erro. */
+    async trazerDadosAntigos(senha) {
       try {
-        const r = await api('POST', 'login', { senha })
-        if (!r.ok) return (await r.json().catch(() => ({}))).erro || 'Não deu pra entrar. Tente de novo.'
+        const r = await api('POST', 'conta/dados-antigos', { senha })
+        if (!r.ok) return (await r.json().catch(() => ({}))).erro || 'Não deu certo. Tente de novo.'
       } catch { return 'Sem conexão com o servidor.' }
+      clearTimeout(timer)
+      setMeta({ versao: -1, sujo: false }) // força baixar da nuvem, por cima do que está aqui
       setStatus('carregando')
-      sincronizar()
+      await sincronizar()
       return null
     },
 

@@ -7,7 +7,7 @@ import { caminho, lerRota } from './lib/rota'
 import Icon from './components/Icon'
 import Logo from './components/Logo'
 import { SheetProvider, useSheet } from './components/Sheet'
-import { DialogProvider } from './components/Dialog'
+import { DialogProvider, useDialog } from './components/Dialog'
 import Inicio from './views/Inicio'
 import Extrato from './views/Extrato'
 import Contas from './views/Contas'
@@ -68,6 +68,7 @@ function Shell() {
         <button key={t} className={'side-item' + (route.tab === t ? ' on' : '')} onClick={() => go(t)}><Icon n={i} s={20} />{l}</button>
       ))}
       <button className={'side-item side-bottom' + (route.tab === 'ajustes' ? ' on' : '')} onClick={() => go('ajustes')}><Icon n="sliders" s={20} />Ajustes</button>
+      <BotaoSair />
     </aside>
 
     <div className="content">
@@ -87,4 +88,15 @@ function Shell() {
       ))}
     </nav>
   </div>
+}
+
+/** Sair da conta (só apaga a cópia deste aparelho depois de tudo estar salvo na nuvem). */
+export function BotaoSair({ className = 'side-item' }) {
+  const { sync, toast } = useStore()
+  const dlg = useDialog()
+  const sair = async () => {
+    if (!await dlg.confirmar({ titulo: 'Sair da conta?', texto: 'Seus dados continuam salvos na nuvem. Pra voltar, é só entrar de novo.', ok: 'Sair', icone: 'logout' })) return
+    if (!await sync.sair()) toast('Ainda não salvou na nuvem. Tente de novo.')
+  }
+  return <button className={className} onClick={sair}><Icon n="logout" s={20} />Sair</button>
 }
