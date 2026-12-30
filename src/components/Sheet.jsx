@@ -13,7 +13,7 @@ export function SheetProvider({ children }) {
   const [sheet, setSheet] = useState(null) // { kind, props, k }
   const [closing, setClosing] = useState(false)
 
-  const open = useCallback((kind, props = {}) => { setClosing(false); setSheet(s => ({ kind, props, k: Date.now(), volta: s && s.kind !== kind && ['menu', 'parcelas'].includes(s.kind) ? s : null })) }, [])
+  const open = useCallback((kind, props = {}) => { setClosing(false); setSheet(s => ({ kind, props, k: Date.now(), volta: s && s.kind !== kind && ['menu', 'parcelas', 'carteira'].includes(s.kind) ? s : null })) }, [])
   const close = useCallback(() => { setClosing(true); setTimeout(() => { setSheet(null); setClosing(false) }, 200) }, [])
 
   useEffect(() => {

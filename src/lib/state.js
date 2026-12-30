@@ -5,7 +5,7 @@ export const KEY = 'buckme_v1'
 export function estadoInicial() {
   return {
     config: { salario: 0, diaSalario: 5 },
-    entradas: [], gastos: [], contas: [], emprestimos: [], uber: [], movs: [], cartoes: [], compras: [], agenda: [],
+    entradas: [], gastos: [], contas: [], emprestimos: [], uber: [], movs: [], cartoes: [], compras: [], agenda: [], carteira: [],
     caixinhas: [
       { id: 'caixa', nome: 'Contas do mês', tipo: 'caixa', pct: 40 },
       { id: 'moto', nome: 'Manutenção da moto', tipo: 'moto', pct: 15 },
@@ -28,7 +28,7 @@ export function estadoInicial() {
 /** Garante que dados antigos (ou de backup) tenham todos os campos atuais. */
 export function migrar(S) {
   if (!S || !S.entradas) return estadoInicial()
-  S.cartoes ??= []; S.compras ??= []; S.agenda ??= []; S.tiposAgenda ??= []
+  S.cartoes ??= []; S.compras ??= []; S.agenda ??= []; S.tiposAgenda ??= []; S.carteira ??= []
   S.caixinhas.forEach(c => { c.nome = c.nome.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F]/gu, '').trim() })
   // semanas do Uber antigas: combustível/outros gastos passam a aparecer como gasto no extrato
   S.uber.forEach(w => { if (!w.gv) { lancarGastosUber(S, w); w.gv = 1 } })

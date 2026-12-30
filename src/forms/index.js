@@ -10,6 +10,7 @@ import UberForm from './UberForm'
 import { IdeiaForm, ProjetoForm } from './MetasForms'
 import { KmForm, MotoItemForm } from './MotoForms'
 import { EventoForm } from './AgendaForms'
+import CarteiraForm from './CarteiraForm'
 
 /** Todos os painéis que o botão "+" e os atalhos podem abrir. */
 export const FORMS = {
@@ -32,5 +33,6 @@ export const FORMS = {
   ideia: { title: 'Nova ideia', C: IdeiaForm },
   km: { title: 'Atualizar km da moto', C: KmForm },
   motoItem: { title: 'Novo item de manutenção', C: MotoItemForm },
+  carteira: { title: 'Carteira · dinheiro em espécie', C: CarteiraForm },
   evento: { title: p => (p.ev ? 'Editar evento' : 'Novo evento'), C: EventoForm },
 }

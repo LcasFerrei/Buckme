@@ -45,7 +45,7 @@ export default function Extrato() {
   const lista = [...ent.map(x => ({ ...x, c: 'entradas' })), ...gas.map(x => ({ ...x, c: 'gastos' })), ...comp.map(x => ({ ...x, c: 'compras' })), ...mov.map(x => ({ ...x, c: 'movs' }))]
     .filter(x => ver === 'tudo' || x.c === ver || (ver === 'gastos' && x.c === 'compras'))
     .filter(x => !cat || ((x.c === 'gastos' || x.c === 'compras') && x.cat === cat))
-    .filter(x => !onde || (onde === 'dinheiro' ? x.c === 'gastos' : x.c === 'compras' && x.cartao === onde))
+    .filter(x => !onde || (onde === 'pix' ? x.c === 'gastos' && x.forma !== 'especie' : onde === 'especie' ? x.forma === 'especie' : x.c === 'compras' && x.cartao === onde))
     .filter(bate)
     .sort((a, b) => b.data.localeCompare(a.data))
   const [limite, setLimite] = useState(150)
@@ -114,7 +114,7 @@ export default function Extrato() {
           <option value="">Todas as categorias</option>{cats.map(c => <option key={c}>{c}</option>)}
         </select>
         <select value={onde} onChange={e => setOnde(e.target.value)} aria-label="Pago com" className={onde ? 'on' : ''}>
-          <option value="">Dinheiro, Pix e cartões</option><option value="dinheiro">Só dinheiro / Pix / débito</option>
+          <option value="">Pix, espécie e cartões</option><option value="pix">Só Pix / débito</option><option value="especie">Só dinheiro em espécie</option>
           {S.cartoes.map(c => <option key={c.id} value={c.id}>Cartão {c.nome}</option>)}
         </select>
       </div>
@@ -130,7 +130,7 @@ export default function Extrato() {
       {lista.length ? visiveis.map(x => x.c === 'compras' ? <LinhaCompra key={x.id} x={x} cartao={S.cartoes.find(c => c.id === x.cartao)} onEdit={() => editar(x)} onDel={() => del('compras', x.id)} /> : x.c === 'movs' ? <LinhaMeta key={x.id} x={x} meta={S.caixinhas.find(c => c.id === x.cx)?.nome || x.nome || 'meta excluída'} onEdit={() => editarMov(x)} onDel={() => del('movs', x.id)} /> : (
         <div className="row" key={x.id}>
           <span className={'dot ' + (x.c === 'entradas' ? 'in' : 'out')}><Icon n={x.c === 'entradas' ? 'up' : 'down'} s={14} /></span>
-          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}{x.mes && ` · pras contas de ${nomeMes(x.mes).split(' ')[0].toLowerCase()}`}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.conta === 'g' + x.id))}</small>}</div>
+          <div className="grow"><div>{x.desc}</div><small>{dBR(x.data)} · {x.c === 'entradas' ? TIPO_ENT[x.tipo] : x.cat}{x.mes && ` · pras contas de ${nomeMes(x.mes).split(' ')[0].toLowerCase()}`}{x.forma === 'especie' && <span className="tag-esp">espécie</span>}</small>{x.div && <small className="nota">{notaReceber(recs.filter(r => r.conta === 'g' + x.id))}</small>}</div>
           <b className={x.c === 'entradas' ? 'pos' : 'neg'}>{x.c === 'entradas' ? '+' : '−'} {R(x.valor)}</b>
           {x.c === 'gastos' && !x.uberId && <IconBtn n="users" title="Dividir com alguém" onClick={() => open('dividir', { col: 'gastos', ids: [x.id], desc: x.desc, valor: x.valor, div: x.div })} />}
           {!x.uberId && <IconBtn n="edit" title="Editar" onClick={() => editar(x)} />}

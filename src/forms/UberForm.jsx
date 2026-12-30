@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useStore } from '../store'
 import { useDialog } from '../components/Dialog'
 import Icon from '../components/Icon'
@@ -9,7 +9,7 @@ import { br, hoje, num, R, uid } from '../lib/format'
 export default function UberForm({ close }) {
   const { S, update, toast } = useStore()
   const dlg = useDialog()
-  const [f, setF] = useState({ data: hoje(), bruto: '', comb: '', outros: '', km: '', horas: '', somarKm: true })
+  const [f, setF] = useState({ data: hoje(), bruto: '', especie: '', comb: '', outros: '', km: '', horas: '', somarKm: true })
   const [manual, setManual] = useState({}) // distribuição editada à mão
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
@@ -36,6 +36,8 @@ export default function UberForm({ close }) {
         else s.movs.push({ id: uid(), cx, valor: v, data, desc: 'Uber (semana)', uberId: id })
       })
       if (somou) s.moto.km += km
+      // corridas pagas em dinheiro: essa parte do lucro está no bolso, não no banco
+      if (num(f.especie) > 0) s.carteira.push({ id: uid(), tipo: 'uber', valor: num(f.especie), data, uberId: id })
       const w = { id, data, bruto, comb: num(f.comb), outros: num(f.outros), km, horas, lucro, dist, somou, gv: 1 }
       lancarGastosUber(s, w)
       s.uber.push(w)
@@ -49,7 +51,8 @@ export default function UberForm({ close }) {
         <h4><Icon n="up" s={14} /> Quanto entrou</h4>
         <div className="fgrid">
           <label className="full">Ganho bruto no app<input inputMode="decimal" placeholder="0,00" className="money" value={f.bruto} onChange={set('bruto')} autoFocus /></label>
-          <label className="full">Semana de<input type="date" value={f.data} onChange={set('data')} /></label>
+          <label>Semana de<input type="date" value={f.data} onChange={set('data')} /></label>
+          <label>Recebi em dinheiro <span className="opc">opcional</span><input inputMode="decimal" placeholder="0,00" value={f.especie} onChange={set('especie')} title="Corridas que o passageiro pagou em espécie: vai pra carteira" /></label>
         </div>
       </section>
 

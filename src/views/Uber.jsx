@@ -26,6 +26,7 @@ export default function Uber({ go, route }) {
       s.entradas = s.entradas.filter(x => x.uberId !== w.id)
       s.gastos = s.gastos.filter(x => x.uberId !== w.id)
       s.movs = s.movs.filter(x => x.uberId !== w.id)
+      s.carteira = s.carteira.filter(x => x.uberId !== w.id)
       if (w.somou) s.moto.km = Math.max(0, s.moto.km - w.km)
     })
   }

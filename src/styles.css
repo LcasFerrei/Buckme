@@ -1224,3 +1224,49 @@ a.dica-abrir { display: flex; align-items: center; justify-content: center; gap:
 .conta-topo small { color: var(--mut); font-size: 12.5px; display: block; overflow: hidden; text-overflow: ellipsis }
 .conta-antigos { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--acbg); border: 1px solid rgba(139, 61, 255, .35); font-size: 13px }
 .conta-antigos p { margin: 0 0 10px }
+
+/* ---------- carteira (dinheiro em espécie) ---------- */
+.hero-cart {
+  margin-top: 10px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; cursor: pointer;
+  background: rgba(13, 6, 32, .3); border: 1px dashed rgba(255, 255, 255, .22); color: #e0d0ff; font: inherit; font-size: 12.5px; text-align: left; transition: .15s;
+}
+.hero-cart:not(.vazio) { border-style: solid; border-color: transparent }
+.hero-cart:hover { background: rgba(13, 6, 32, .45); color: #fff }
+.hero-cart b { color: #fff; font-size: 14px; margin-left: 4px; white-space: nowrap }
+.hero-cart > span:not(.sep) { white-space: nowrap }
+.hero-cart .sep { width: 1px; height: 16px; background: rgba(255, 255, 255, .2) }
+.hero-cart > .ico:last-child { margin-left: auto; opacity: .7 }
+.hero-cart.vazio { justify-content: flex-start; font-weight: 600 }
+@media (max-width: 400px) { .hero-cart { flex-wrap: wrap; row-gap: 4px } .hero-cart .sep { display: none } }
+
+.cart { display: flex; flex-direction: column; gap: 14px }
+.cart-saldos { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px }
+.cart-saldos > div { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.cart-saldos small { color: var(--mut); font-size: 12px }
+.cart-saldos b { font-size: 16px; white-space: nowrap }
+.cart-saldos .cart-bolso { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; background: linear-gradient(140deg, #6a22e0, #3c0f99); border-color: rgba(201, 166, 255, .35) }
+.cart-saldos .cart-bolso small { color: #e0d0ff }
+.cart-saldos .cart-bolso b { grid-column: 2; font-size: 20px }
+.cart-aviso { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--yel) }
+.cart-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
+.cart-acoes button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 14px; cursor: pointer; text-align: center;
+  background: var(--card2); border: 1px solid var(--line); color: var(--tx); font: inherit; transition: .15s;
+}
+.cart-acoes button:hover { border-color: var(--ac); background: var(--acbg) }
+.cart-acoes .qi { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(150deg, #9b52ff, #5a16c9); color: #fff; margin-bottom: 2px }
+.cart-acoes b { font-size: 13px }
+.cart-acoes small { color: var(--mut); font-size: 11px; line-height: 1.25 }
+.cart-tit { margin: 2px 0 -6px }
+.cart-lista .row { padding: 8px 0 }
+.cart-esp { width: 29px; flex: none }
+.cart-comecar .cart-intro { display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; color: var(--mut) }
+.cart-comecar .cart-intro p { margin: 0 } .cart-comecar .cart-intro b { color: var(--tx) }
+.cart-comecar .cart-intro .qi { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(150deg, #9b52ff, #5a16c9); color: #fff; flex: none }
+.tag-esp { margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(95, 227, 176, .15); color: var(--verde); vertical-align: 1px }
+label .opc { font-size: 11px; font-weight: 500; color: var(--mut); margin-left: 4px }
+@media (max-width: 600px) {
+  .cart-saldos { grid-template-columns: 1fr 1fr } .cart-saldos .cart-bolso { grid-column: 1 / -1 }
+  .cart-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .cart-acoes small { display: none }
+}

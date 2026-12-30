@@ -5,6 +5,8 @@ import GastosCategoria from '../components/GastosCategoria'
 import { usePagar } from '../components/usePagar'
 import { Bar, Card, ContaRow, Empty, Mini, MonthNav } from '../components/ui'
 import { corCartao, faturaAtual, notaReceber, recebiveis, resumo, restantesEmp, salarioDe, saldoCx, totalHoje, valorFatura } from '../lib/calc'
+import { saldoCarteira, usaCarteira } from '../lib/carteira'
+import { useSheet } from '../components/Sheet'
 import { dBR, diaMes, mesAtual, nomeMes, R, uid } from '../lib/format'
 
 /** Abre com o total que tem hoje e onde gastou no mês; o resto do mês fica atrás do botão. */
@@ -12,6 +14,8 @@ export default function Inicio({ go }) {
   const { S, update, toast } = useStore()
   const [mes, setMes] = useState(mesAtual), [aberto, setAberto] = useState(false)
   const tenho = totalHoje(S)
+  const { open } = useSheet()
+  const temCart = usaCarteira(S), cart = temCart ? saldoCarteira(S) : 0
   const pagar = usePagar()
   const r = resumo(S, mes), pend = r.cs.filter(c => !c.pago), recs = recebiveis(S, mes)
   const cxs = S.caixinhas.filter(c => c.tipo !== 'caixa')
@@ -31,6 +35,11 @@ export default function Inicio({ go }) {
         <div><span className="dot in"><Icon n="wallet" s={15} /></span><small>Livre pras contas</small><b>{R(tenho.livre)}</b></div>
         <div><span className="dot meta"><Icon n="target" s={15} /></span><small>Guardado nas metas</small><b>{R(tenho.metas)}</b></div>
       </div>
+      {temCart
+        ? <button className="hero-cart" onClick={() => open('carteira')}>
+          <Icon n="wallet" s={15} /><span>Na carteira <b>{R(cart)}</b></span><span className="sep" /><span>No banco / Pix <b>{R(tenho.livre - cart)}</b></span><Icon n="right" s={15} />
+        </button>
+        : <button className="hero-cart vazio" onClick={() => open('carteira')}><Icon n="wallet" s={15} />Tenho dinheiro em espécie<Icon n="right" s={15} /></button>}
     </div>
     <button className="s full-w ini-abrir" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setMes(mesAtual()) }}>{aberto ? 'Esconder detalhes' : 'Ver detalhes do mês'} <Icon n="chevDown" s={16} /></button>
 
