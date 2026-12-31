@@ -8,7 +8,7 @@ import Divisao, { lerDivisao } from './Divisao'
 /** Nova entrada, ou edição quando recebe `x`. */
 export function EntradaForm({ x, forma: forma0, close }) {
   const { S, update, toast } = useStore()
-  const [tipo, setTipo] = useState(x?.tipo || 'salario'), [data, setData] = useState(x?.data || hoje), [mesSel, setMesSel] = useState(x ? +(mesEnt(x) > x.data.slice(0, 7)) : null)
+  const [tipo, setTipo] = useState(x?.tipo || (forma0 ? 'outro' : 'salario')), [data, setData] = useState(x?.data || hoje), [mesSel, setMesSel] = useState(x ? +(mesEnt(x) > x.data.slice(0, 7)) : null)
   const m0 = (data || hoje()).slice(0, 7), { salarioAntes, diaSalario } = S.config
   // salário que cai no fim do mês já vem marcado pras contas do mês seguinte
   const mes = mesSel ?? (tipo === 'salario' && salarioAntes && +(data || hoje()).slice(8) >= Math.min(diaSalario, 28) - 5 ? 1 : 0)

@@ -4,7 +4,7 @@ import { useDialog } from '../components/Dialog'
 import Icon from '../components/Icon'
 import { useSheet } from '../components/Sheet'
 import { Card, Empty, IconBtn, Mini, MonthNav, Seg } from '../components/ui'
-import { corCartao, fatura1, guardadoNoMes, mesEnt, mexeNoSaldo, notaReceber, recebiveis } from '../lib/calc'
+import { corCartao, fatura1, guardadoNoMes, mexeNoSaldo, notaReceber, recebiveis } from '../lib/calc'
 import { TIPO_ENT } from '../lib/constants'
 import { addM, br, dBR, mesAtual, nomeMes, num, R, soma } from '../lib/format'
 
@@ -27,7 +27,8 @@ export default function Extrato() {
   // período: o mês escolhido, o ano dele ou tudo
   const ano = mes.slice(0, 4)
   const noPeriodo = m => periodo === 'tudo' || (periodo === 'ano' ? m.slice(0, 4) === ano : m === mes)
-  const ent = S.entradas.filter(x => noPeriodo(mesEnt(x)))
+  // extrato: cada entrada no mês em que o dinheiro entrou de fato (a marcação "pras contas de" aparece na linha)
+  const ent = S.entradas.filter(x => noPeriodo(x.data.slice(0, 7)))
   const gas = S.gastos.filter(x => noPeriodo(x.data.slice(0, 7)))
   const mov = S.movs.filter(x => noPeriodo(x.data.slice(0, 7))), guardado = periodo === 'mes' ? guardadoNoMes(S, mes) : -soma(mov.filter(mexeNoSaldo))
   // `deFatura` é resto de fatura que passou pra outra, não uma compra nova
